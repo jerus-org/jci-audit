@@ -94,10 +94,10 @@ Regenerate CLI snapshots after intentional CLI changes:
 
 ## Repository-specific rules
 
-- **Edition 2024**, MSRV **1.91** — set by `pcu-release-assets`'s own floor, not
+- **Edition 2024**, MSRV **1.95** — set by `spdx`'s own floor, not
   by edition 2024 (whose floor is 1.85). Verify with `just msrv` before every PR
   that changes deps or `Cargo.lock`; keep `rust-version`, `min_rust_version` in
-  `.circleci/config.yml`, and the `Rust 1.91+` README badges (both `README.md`
+  `.circleci/config.yml`, and the `Rust 1.95+` README badges (both `README.md`
   and `crates/jci-audit/README.md`) in lockstep. `toolkit/msrv_verify` also
   gates this in CI (jerus-org/jci-audit#222) — `toolkit/common_tests`'s rolling
   toolchain alone can't catch a floor bump.
