@@ -70,6 +70,9 @@ importable ([#90](https://github.com/jerus-org/jci-audit/issues/90)). Internal i
 - `jci-audit` shells out to the tools; every shelling subcommand runs
   `preflight::ensure_available` first so a missing `cargo audit` / `cargo deny`
   fails loudly and actionably rather than silently no-opping.
+- `pcu.toml` holds the `verify-signatures` policy. It is read from `main`, never
+  from the branch under review. Only GitHub App bot addresses go in its allow
+  list; people are trusted by being collaborators with write access.
 - `PRLOG.md` and the crate's `CHANGELOG.md` are generated from the Conventional
   Commit titles: do not edit them.
 
@@ -114,4 +117,4 @@ on `jerus-org/circleci-toolkit` (version pinned in those files, bumped by
 Renovate). The `gen-circleci-orb`-managed regions and the `orb-release` workflow
 are edited via the generator, never by hand. Release calculates versions before
 an approval gate, then `toolkit/release_crate` + `toolkit/release_prlog`. A pull
-request runs `verify_commit_signatures`.
+request runs `verify_commit_signatures`, which reads `pcu.toml` from `main`.
