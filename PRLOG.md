@@ -10,6 +10,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 
 - docs-name cargo-about in the tool description(pr [#293])
 - docs-adopt pcu agent rules and signing hook(pr [#324])
+- chore-bump toolkit to 8.1.1(pr [#326])
 
 ### Fixed
 
@@ -793,6 +794,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 [#316]: https://github.com/jerus-org/jci-audit/pull/316
 [#317]: https://github.com/jerus-org/jci-audit/pull/317
 [#318]: https://github.com/jerus-org/jci-audit/pull/318
+[#326]: https://github.com/jerus-org/jci-audit/pull/326
 [Unreleased]: https://github.com/jerus-org/jci-audit/compare/v0.1.25...HEAD
 [0.1.25]: https://github.com/jerus-org/jci-audit/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/jerus-org/jci-audit/compare/v0.1.23...v0.1.24
