@@ -13,6 +13,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 - chore-bump toolkit to 8.1.1(pr [#326])
 - docs-replace CLAUDE.md with the thin version(pr [#327])
 - chore-add verify-signatures policy(pr [#328])
+- chore-update msrv for spdx(pr [#335])
 
 ### Fixed
 
@@ -799,6 +800,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 [#326]: https://github.com/jerus-org/jci-audit/pull/326
 [#327]: https://github.com/jerus-org/jci-audit/pull/327
 [#328]: https://github.com/jerus-org/jci-audit/pull/328
+[#335]: https://github.com/jerus-org/jci-audit/pull/335
 [Unreleased]: https://github.com/jerus-org/jci-audit/compare/v0.1.25...HEAD
 [0.1.25]: https://github.com/jerus-org/jci-audit/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/jerus-org/jci-audit/compare/v0.1.23...v0.1.24
