@@ -1419,9 +1419,9 @@ dependencies = [
 
 [[package]]
 name = "pcu-release-assets"
-version = "0.1.9"
+version = "0.1.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4394b782adce3fbc35850cca433186474c75e7babf04d2f40109f60fc7a7fc24"
+checksum = "0f760c0c4bea278664c576ddd74d6a64c112c252f1d263cef4e2f96c1fbb7df9"
 dependencies = [
  "gql_client",
  "http",
