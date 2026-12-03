@@ -46,6 +46,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 - deps: update rust crate pcu-release-assets to 0.1.9(pr [#317])
 - deps: update rust crate toml_edit to 0.25.20(pr [#318])
 - deps: update rust crate uuid to 1.29.3(pr [#319])
+- deps: update rust crate anyhow to 1.0.105(pr [#325])
 
 ## [0.1.25] - 2026-10-04
 
@@ -805,6 +806,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 [#335]: https://github.com/jerus-org/jci-audit/pull/335
 [#336]: https://github.com/jerus-org/jci-audit/pull/336
 [#319]: https://github.com/jerus-org/jci-audit/pull/319
+[#325]: https://github.com/jerus-org/jci-audit/pull/325
 [Unreleased]: https://github.com/jerus-org/jci-audit/compare/v0.1.25...HEAD
 [0.1.25]: https://github.com/jerus-org/jci-audit/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/jerus-org/jci-audit/compare/v0.1.23...v0.1.24
