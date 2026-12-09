@@ -48,6 +48,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 - deps: update rust crate uuid to 1.29.3(pr [#319])
 - deps: update rust crate anyhow to 1.0.105(pr [#325])
 - deps: update rust crate serde_json to v1.0.157 [security](pr [#337])
+- deps: update rust:1-slim-trixie docker digest to 391b75c(pr [#329])
 
 ## [0.1.25] - 2026-10-04
 
@@ -809,6 +810,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 [#319]: https://github.com/jerus-org/jci-audit/pull/319
 [#325]: https://github.com/jerus-org/jci-audit/pull/325
 [#337]: https://github.com/jerus-org/jci-audit/pull/337
+[#329]: https://github.com/jerus-org/jci-audit/pull/329
 [Unreleased]: https://github.com/jerus-org/jci-audit/compare/v0.1.25...HEAD
 [0.1.25]: https://github.com/jerus-org/jci-audit/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/jerus-org/jci-audit/compare/v0.1.23...v0.1.24
