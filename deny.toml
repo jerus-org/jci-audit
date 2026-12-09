@@ -112,6 +112,11 @@ reason = "0.1 via digest@0.10 (octocrab's sha2/hmac); 0.2 via digest@0.11 — sa
 crate = "cpufeatures"
 reason = "0.2 via sha2@0.10 (octocrab); 0.3 via sha2@0.11 — same RustCrypto split as sha2"
 
+
+[[bans.skip]]
+crate = "windows-link"
+reason = "0.2.1 and 0.101.0 as windows transitions to new numbering and consumers catch up"
+
 [sources]
 unknown-registry = "warn"
 unknown-git = "warn"
