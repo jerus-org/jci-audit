@@ -60,6 +60,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 - deps: update rust crate dialoguer to 0.12.1(pr [#340])
 - deps: update rust crate serde_json to 1.0.157(pr [#341])
 - deps: update rust crate tokio to 1.54.2(pr [#342])
+- ci: align min_rust_version default to 1.95(pr [#344])
 
 ## [0.1.25] - 2026-10-04
 
@@ -833,6 +834,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 [#340]: https://github.com/jerus-org/jci-audit/pull/340
 [#341]: https://github.com/jerus-org/jci-audit/pull/341
 [#342]: https://github.com/jerus-org/jci-audit/pull/342
+[#344]: https://github.com/jerus-org/jci-audit/pull/344
 [Unreleased]: https://github.com/jerus-org/jci-audit/compare/v0.1.25...HEAD
 [0.1.25]: https://github.com/jerus-org/jci-audit/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/jerus-org/jci-audit/compare/v0.1.23...v0.1.24
