@@ -13,6 +13,7 @@ Commands:
   init             Scaffold a standard `deny.toml` and its derived `.cargo/audit.toml`
   publish-record   Self-contained: sign and upload the release record
   wire-ci          Wire the generated jerus-org/jci-audit orb job(s) into a consumer's `CircleCI` config
+  init-ci          Scaffold the `[[ci.jobs]]` wiring spec that `wire-ci` applies
   check-ci-wiring  Check that the `CircleCI` config matches `jci-audit.toml`'s `[ci]` wiring spec, without writing
   help             Print this message or the help of the given subcommand(s)
 

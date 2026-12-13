@@ -5,4 +5,6 @@ fs.cwd = "in-ci.in"
 fs.sandbox = true
 status.code = 1
 stdout = ""
-stderr = "Error: 'jci-audit.toml' has no [[ci.jobs]] entries — run `jci-audit wire-ci` to scaffold one, edit it to match your CI, then re-run\n"
+stderr = """
+Error: 'jci-audit.toml' has no [[ci.jobs]] entries — run `jci-audit init-ci` to scaffold one, edit it to match your CI, then run `jci-audit wire-ci`
+"""

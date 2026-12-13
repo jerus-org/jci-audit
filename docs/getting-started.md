@@ -49,20 +49,21 @@ the template instead). The template denies all licenses except an explicit allow
 it (e.g. admitting a weak-copyleft license for one specific dependency).
 
 `init` only writes `deny.toml`/`.cargo/audit.toml` — it doesn't touch your CI config. Wiring
-`jci-audit check` into your pipeline is `wire-ci`'s job, next.
+`jci-audit check` into your pipeline is `init-ci`'s and `wire-ci`'s job, next.
 
 ## Wire the orb into your CI config
 
 ```bash
+jci-audit init-ci
 jci-audit wire-ci
 ```
 
-Writes (or resyncs) the `jerus-org/jci-audit` orb job(s) declared in `jci-audit.toml`'s `[ci]`
-table into your `.circleci/config.yml`. On a project with no `jci-audit.toml` yet, the first run
-scaffolds one with a single example `jci-audit/check` job in a `validation` workflow — review and
-adapt it by hand (add `release-prep`/`sync`/`prune` jobs, change the workflow name, tune params),
-then re-run `wire-ci` to apply what you edited. It's local/human-only: run it, review the diff,
-and commit the result.
+`init-ci` scaffolds `jci-audit.toml` with a single example `jci-audit/check` job in a `validation`
+workflow (it prompts for the workflow and `check`'s flags on a terminal). Review and adapt it by
+hand — add `release-prep`/`sync`/`prune` jobs, change the workflow name, tune params — then run
+`wire-ci` to write (or resync) the `jerus-org/jci-audit` orb job(s) it declares into your
+`.circleci/config.yml`. Running `wire-ci` first, with no `[[ci.jobs]]` yet, stops and tells you to
+run `init-ci`. Both are local/human-only: run them, review the diff, and commit the result.
 
 ```bash
 jci-audit check-ci-wiring

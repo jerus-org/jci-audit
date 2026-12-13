@@ -79,11 +79,16 @@ jci-audit verify 1.2.0
 # Scaffold a standard deny.toml (or add its missing keys to yours) + derived .cargo/audit.toml
 jci-audit init
 
+# Scaffold jci-audit.toml's [ci] wiring spec: one example [[ci.jobs]] entry
+# to review and adapt by hand. Prompts for the workflow and check's flags on
+# a terminal; refuses if the spec already has entries. Local/human only.
+jci-audit init-ci [--config jci-audit.toml]
+
 # Wire the jerus-org/jci-audit orb's job(s) into an existing workflow in
 # .circleci/config.yml. jci-audit.toml's [ci] table is the required spec,
-# not CLI flags — first run scaffolds an example [[ci.jobs]] entry to
-# review and adapt by hand; every run after that applies whatever the file
-# currently says. Local/human only — run it and commit the result.
+# not CLI flags; every run applies whatever the file currently says, and
+# errs (pointing at init-ci) if it has no [[ci.jobs]] entries yet.
+# Local/human only — run it and commit the result.
 jci-audit wire-ci [--config jci-audit.toml]
 
 # The CI-facing counterpart: fails (non-zero) on drift, or if [[ci.jobs]]

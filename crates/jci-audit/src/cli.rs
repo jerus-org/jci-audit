@@ -265,16 +265,10 @@ enum Commands {
     /// (default `.circleci/config.yml`), and each `[[ci.jobs]]` entry
     /// describes one job to wire into one workflow (`workflow`, `orb_job`,
     /// `orb_version`, `job_name`, `requires`, `required_by`, `params` for
-    /// any of the orb job's own custom parameters). On a repo with
-    /// no `[[ci.jobs]]` entries yet, this scaffolds one example into
-    /// `jci-audit.toml` — review and adapt it by hand, then re-run to apply
-    /// it. The flags below only shape that one-time scaffold (which
-    /// workflow the example joins, which of `check`'s flags it enables);
-    /// an already-scaffolded `jci-audit.toml` is unaffected by them —
-    /// edit the file itself for that. With no flags and a terminal
-    /// attached, scaffolding prompts for anything still unset instead of
-    /// silently assuming a default; unset off a terminal, it falls back to
-    /// this repo's own dogfooded example.
+    /// any of the orb job's own custom parameters). On a repo with no
+    /// `[[ci.jobs]]` entries yet it stops before changing anything and
+    /// points at `init-ci`, which scaffolds an example for you to review
+    /// and adapt.
     ///
     /// For a human to run locally and commit the result — it refuses to run
     /// when `$CI` is set, since a CI job would only rewrite its own
@@ -282,8 +276,7 @@ enum Commands {
     /// `--check`; see `check-ci-wiring` for the CI-facing counterpart).
     #[command(name = "wire-ci")]
     WireCi {
-        /// Path to the jci-audit.toml-shaped wiring spec to read (and, if
-        /// it has no `[[ci.jobs]]` entries yet, scaffold an example into).
+        /// Path to the jci-audit.toml-shaped wiring spec to read.
         ///
         /// Defaults to `jci-audit.toml` relative to the nearest deny.toml
         /// above the current directory. An explicit value is used as
@@ -292,30 +285,54 @@ enum Commands {
         /// workspace root.
         #[arg(long, help_heading = "Input")]
         config: Option<std::path::PathBuf>,
+    },
+    /// Scaffold the `[[ci.jobs]]` wiring spec that `wire-ci` applies.
+    ///
+    /// Writes one example `jci-audit/check` job into `jci-audit.toml` for
+    /// you to review and adapt, then run `wire-ci` to apply it — mirroring
+    /// `init`'s role for `deny.toml`. The `CircleCI` config is only read,
+    /// never written. With no flags and a terminal attached it prompts for
+    /// anything still unset instead of silently assuming a default; unset
+    /// off a terminal, it falls back to this repo's own dogfooded example.
+    ///
+    /// Refuses, writing nothing, when `jci-audit.toml` already has
+    /// `[[ci.jobs]]` entries, or when the `CircleCI` config already has a
+    /// jci-audit job that `wire-ci` can capture itself.
+    ///
+    /// For a human to run locally and commit the result — it refuses to run
+    /// when `$CI` is set.
+    #[command(name = "init-ci")]
+    InitCi {
+        /// Path to the jci-audit.toml-shaped wiring spec to write.
+        ///
+        /// Defaults to `jci-audit.toml` relative to the nearest deny.toml
+        /// above the current directory. An explicit value is used as
+        /// given — `[ci].file` (the `CircleCI` config to read) then
+        /// resolves relative to ITS OWN parent directory, not the
+        /// workspace root.
+        #[arg(long, help_heading = "Input")]
+        config: Option<std::path::PathBuf>,
 
-        /// First-run scaffold only: which workflow the example `check` job
-        /// joins. Unset and non-interactive: `validation`. Unset and
-        /// interactive: offered as a choice, alongside any workflow names
-        /// already declared in the target `CircleCI` config.
+        /// Which workflow the example `check` job joins. Unset and
+        /// non-interactive: `validation`. Unset and interactive: offered as
+        /// a choice, alongside any workflow names already declared in the
+        /// target `CircleCI` config.
         #[arg(long, help_heading = "Scaffold")]
         workflow: Option<String>,
 
-        /// First-run scaffold only: whether the example `check` job sets
-        /// `--deny-unused-licenses`. Unset and non-interactive: on
-        /// (matching this repo's own dogfooded example). Unset and
-        /// interactive: prompted.
+        /// Whether the example `check` job sets `--deny-unused-licenses`.
+        /// Unset and non-interactive: on (matching this repo's own
+        /// dogfooded example). Unset and interactive: prompted.
         #[arg(long, help_heading = "Scaffold")]
         deny_unused_licenses: Option<bool>,
 
-        /// First-run scaffold only: whether the example `check` job sets
-        /// `--deny-stale-exceptions`. Unset and non-interactive: on. Unset
-        /// and interactive: prompted.
+        /// Whether the example `check` job sets `--deny-stale-exceptions`.
+        /// Unset and non-interactive: on. Unset and interactive: prompted.
         #[arg(long, help_heading = "Scaffold")]
         deny_stale_exceptions: Option<bool>,
 
-        /// First-run scaffold only: whether the example `check` job sets
-        /// `--deny-stale-notices`. Unset and non-interactive: off. Unset
-        /// and interactive: prompted.
+        /// Whether the example `check` job sets `--deny-stale-notices`.
+        /// Unset and non-interactive: off. Unset and interactive: prompted.
         #[arg(long, help_heading = "Scaffold")]
         deny_stale_notices: Option<bool>,
     },
@@ -411,23 +428,23 @@ impl Cli {
                 *publish,
                 record_path.as_deref(),
             ),
-            Commands::WireCi {
+            Commands::WireCi { config } => run_wire_ci(config.as_deref(), false),
+            Commands::InitCi {
                 config,
                 workflow,
                 deny_unused_licenses,
                 deny_stale_exceptions,
                 deny_stale_notices,
-            } => run_wire_ci(
+            } => run_init_ci(
                 config.as_deref(),
-                false,
-                Some(&wire_ci::ScaffoldFlags {
+                &wire_ci::ScaffoldFlags {
                     workflow: workflow.clone(),
                     deny_unused_licenses: *deny_unused_licenses,
                     deny_stale_exceptions: *deny_stale_exceptions,
                     deny_stale_notices: *deny_stale_notices,
-                }),
+                },
             ),
-            Commands::CheckCiWiring { config } => run_wire_ci(config.as_deref(), true, None),
+            Commands::CheckCiWiring { config } => run_wire_ci(config.as_deref(), true),
         }
     }
 }
@@ -693,67 +710,78 @@ fn refuse_write_in_ci(check: bool, in_ci: bool) -> Result<()> {
     Ok(())
 }
 
+fn refuse_init_ci_in_ci(in_ci: bool) -> Result<()> {
+    if in_ci {
+        bail!(
+            "init-ci writes files and prompts, so it is for local use, but $CI is set. Run it \
+             locally and commit jci-audit.toml; in CI use `jci-audit check-ci-wiring`"
+        );
+    }
+    Ok(())
+}
+
+/// Shells out to nothing, like `wire-ci`; reads the `CircleCI` config only to
+/// offer its workflow names and to refuse when there is nothing to scaffold.
+fn run_init_ci(config: Option<&std::path::Path>, flags: &wire_ci::ScaffoldFlags) -> Result<()> {
+    refuse_init_ci_in_ci(wire_ci::ci_env_set())?;
+    let cwd = std::env::current_dir()?;
+    tracing::info!("init-ci");
+
+    let outcome = wire_ci::init_ci_at(&cwd, config, flags)?;
+    for note in &outcome.notes {
+        println!("{note}");
+    }
+    println!(
+        "scaffolded an example into {} — review and adapt it, then run `jci-audit wire-ci` to \
+         apply it",
+        wire_ci::display_path(&outcome.toml_path, &cwd)
+    );
+    Ok(())
+}
+
 /// Shells out to nothing — no `preflight::ensure_available` call, unlike
 /// every other subcommand here. Path resolution (the spec file itself, and
 /// `[ci].file` relative to it) is a single path, resolved entirely inside
 /// `wire_ci::wire_ci_at` (jerus-org/jci-audit#163).
-fn run_wire_ci(
-    config: Option<&std::path::Path>,
-    check: bool,
-    scaffold_flags: Option<&wire_ci::ScaffoldFlags>,
-) -> Result<()> {
+fn run_wire_ci(config: Option<&std::path::Path>, check: bool) -> Result<()> {
     refuse_write_in_ci(check, wire_ci::ci_env_set())?;
     let cwd = std::env::current_dir()?;
     tracing::info!(check, "wire-ci");
 
-    // `scaffold_flags: None` never prompts and never reads the target
-    // CircleCI config, so check-ci-wiring (which never scaffolds anyway —
-    // it bails instead) passing `None` here is fully safe.
-    match wire_ci::wire_ci_at(&cwd, config, check, scaffold_flags)? {
-        wire_ci::WireCiOutcome::Scaffolded { notes } => {
-            for note in &notes {
-                println!("{note}");
-            }
-            println!(
-                "no [[ci.jobs]] entries found — scaffolded an example into jci-audit.toml; \
-                 review and adapt it, then re-run `jci-audit wire-ci` to apply it"
-            );
-            Ok(())
-        }
-        wire_ci::WireCiOutcome::Configured {
-            toml_path,
-            toml,
-            ci_files,
-            notes,
-        } => {
-            // Printed before the outcome lines, in both check and write
-            // mode: under --check this is the "effect of alignment" a
-            // customer needs before deciding whether to amend jci-audit.toml
-            // first (jerus-org/jci-audit#171); under write mode it's the
-            // audit trail for what just happened.
-            for note in &notes {
-                println!("{note}");
-            }
-            let toml_display = wire_ci::display_path(&toml_path, &cwd);
-            let ci_file_displays: Vec<String> = ci_files
-                .iter()
-                .map(|(path, _)| wire_ci::display_path(path, &cwd))
-                .collect();
-            // Joined even for the single-file case, so the display format is
-            // the same whether one or several CI files are wired
-            // (jerus-org/jci-audit#211).
-            let ci_files_display = ci_file_displays.join(", ");
-            let toml_out_of_sync = report_wire_ci_outcome(&toml_display, &ci_files_display, toml);
-            let mut ci_out_of_sync = false;
-            for ((_, outcome), display) in ci_files.into_iter().zip(ci_file_displays) {
-                ci_out_of_sync |= report_wire_ci_outcome(&display, &toml_display, outcome);
-            }
-            if toml_out_of_sync || ci_out_of_sync {
-                bail!("out of sync — run `jci-audit wire-ci` to apply");
-            }
-            Ok(())
-        }
+    // Never prompts: scaffolding is `init-ci`'s job, so a missing spec is an
+    // error here, before anything is asked or written.
+    let wire_ci::WireCiOutcome {
+        toml_path,
+        toml,
+        ci_files,
+        notes,
+    } = wire_ci::wire_ci_at(&cwd, config, check)?;
+    // Printed before the outcome lines, in both check and write
+    // mode: under --check this is the "effect of alignment" a
+    // customer needs before deciding whether to amend jci-audit.toml
+    // first (jerus-org/jci-audit#171); under write mode it's the
+    // audit trail for what just happened.
+    for note in &notes {
+        println!("{note}");
     }
+    let toml_display = wire_ci::display_path(&toml_path, &cwd);
+    let ci_file_displays: Vec<String> = ci_files
+        .iter()
+        .map(|(path, _)| wire_ci::display_path(path, &cwd))
+        .collect();
+    // Joined even for the single-file case, so the display format is
+    // the same whether one or several CI files are wired
+    // (jerus-org/jci-audit#211).
+    let ci_files_display = ci_file_displays.join(", ");
+    let toml_out_of_sync = report_wire_ci_outcome(&toml_display, &ci_files_display, toml);
+    let mut ci_out_of_sync = false;
+    for ((_, outcome), display) in ci_files.into_iter().zip(ci_file_displays) {
+        ci_out_of_sync |= report_wire_ci_outcome(&display, &toml_display, outcome);
+    }
+    if toml_out_of_sync || ci_out_of_sync {
+        bail!("out of sync — run `jci-audit wire-ci` to apply");
+    }
+    Ok(())
 }
 
 fn run_prune(check: bool) -> Result<()> {
@@ -1436,6 +1464,57 @@ mod tests {
     #[test]
     fn wire_ci_has_no_check_flag() {
         assert!(Cli::try_parse_from(["jci-audit", "wire-ci", "--check"]).is_err());
+    }
+
+    /// The scaffold flags moved to `init-ci`: `wire-ci` only ever applies a
+    /// spec that already exists, so it no longer takes them.
+    #[test]
+    fn wire_ci_no_longer_takes_scaffold_flags() {
+        for flag in [
+            "--workflow",
+            "--deny-unused-licenses",
+            "--deny-stale-exceptions",
+            "--deny-stale-notices",
+        ] {
+            assert!(
+                Cli::try_parse_from(["jci-audit", "wire-ci", flag, "x"]).is_err(),
+                "wire-ci must reject {flag}"
+            );
+        }
+    }
+
+    #[test]
+    fn parse_init_ci_scaffold_flags() {
+        let cli = Cli::try_parse_from([
+            "jci-audit",
+            "init-ci",
+            "--workflow",
+            "build",
+            "--deny-stale-notices",
+            "true",
+        ])
+        .expect("parses");
+        match cli.command {
+            Commands::InitCi {
+                workflow,
+                deny_stale_notices,
+                deny_unused_licenses,
+                ..
+            } => {
+                assert_eq!(workflow.as_deref(), Some("build"));
+                assert_eq!(deny_stale_notices, Some(true));
+                assert_eq!(deny_unused_licenses, None);
+            }
+            other => panic!("expected InitCi, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn init_ci_refuses_to_run_in_ci() {
+        let err = refuse_init_ci_in_ci(true).unwrap_err().to_string();
+        assert!(err.contains("init-ci"), "got: {err}");
+        assert!(err.contains("check-ci-wiring"), "got: {err}");
+        assert!(refuse_init_ci_in_ci(false).is_ok());
     }
 
     #[test]

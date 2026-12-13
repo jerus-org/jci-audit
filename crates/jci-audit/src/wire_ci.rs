@@ -1,6 +1,7 @@
 //! Wire the generated `jerus-org/jci-audit` orb job(s) into a consumer's
-//! `CircleCI` config — `jci-audit wire-ci` (apply, local-only) and
-//! `jci-audit check-ci-wiring` (verify, CI-facing).
+//! `CircleCI` config — `jci-audit init-ci` (scaffold the spec, local-only),
+//! `jci-audit wire-ci` (apply, local-only) and `jci-audit check-ci-wiring`
+//! (verify, CI-facing).
 //!
 //! **`jci-audit.toml`'s `[ci]` table is the required, authoritative spec —
 //! not CLI flags.** `[ci].file` names the default `CircleCI` config file to
@@ -70,13 +71,16 @@
 //! `publish_record` sets `requires`, pointing at the same, unmanaged job),
 //! and `version`/`tag`/`owner`/`repo`/`record_path`/`publish` are ordinary
 //! `params` entries — no `[ci.release]` table needed. `wire-ci` itself also
-//! gets simpler: with no per-field flags, a fresh run just reads whatever
-//! `jci-audit.toml` already says. On first run — nothing configured yet — it
-//! scaffolds ONE example `[[ci.jobs]]` entry (this repo's own dogfooded
-//! `jci-audit/check` in `validation`) for the consumer to review and adapt by
-//! hand, mirroring `jci-audit init`'s role for `deny.toml`. An interactive,
-//! call-and-response config generator is a further, explicitly deferred step
-//! — not attempted here.
+//! gets simpler: with no per-field flags, a run just reads whatever
+//! `jci-audit.toml` already says, and never prompts. Creating that spec is
+//! `jci-audit init-ci`'s job ([`init_ci_at`]): it scaffolds ONE example
+//! `[[ci.jobs]]` entry (this repo's own dogfooded `jci-audit/check` in
+//! `validation`) for the consumer to review and adapt by hand, mirroring
+//! `jci-audit init`'s role for `deny.toml`, and prompts for the workflow and
+//! `check`'s flags on a terminal. `wire-ci` on a repo with nothing configured
+//! and nothing capturable errs, before asking or writing anything, pointing at
+//! `init-ci`; `init-ci` in turn refuses when `wire-ci` already has something
+//! to apply, so neither can discard the other's work.
 //!
 //! Detecting drift in a job's *specification* as the orb itself evolves
 //! (e.g. a newer `jci-audit/check` gaining a newly-required parameter) is
@@ -118,10 +122,10 @@
 //! the same construction gen-circleci-orb's own hardcoded step achieves,
 //! reached here without needing a generator change (tracked upstream as a
 //! future generalization, jerus-org/gen-circleci-orb#350). `wire-ci` itself
-//! is excluded from orb generation altogether (`[subcommand.wire-ci]
-//! interactive = true` in `gen-circleci-orb.toml`) — it only ever runs
-//! locally, for a human to apply `jci-audit.toml`'s spec and commit the
-//! result.
+//! and `init-ci` are excluded from orb generation altogether
+//! (`[subcommand.wire-ci]` and `[subcommand.init-ci]`, both `interactive =
+//! true`, in `gen-circleci-orb.toml`) — they only ever run locally, for a
+//! human to write or apply `jci-audit.toml`'s spec and commit the result.
 
 use std::path::Path;
 
@@ -682,42 +686,39 @@ pub(crate) enum WriteOutcome {
     Drift,
 }
 
-/// [`wire_ci_at`]'s result: whether `jci-audit.toml` already had jobs to
-/// apply, or had to be scaffolded with an example first — a single enum
-/// rather than a status-plus-optional-payload struct, so a resolved
-/// `ci_file` outcome existing is only representable together with
-/// `Configured`, not something a caller has to `.expect()` at runtime.
+/// [`wire_ci_at`]'s result: what was (or, in check mode, would be) done to
+/// `jci-audit.toml` and to every in-scope `CircleCI` file. There is no
+/// "scaffolded" case: with nothing configured and nothing capturable,
+/// `wire_ci_at` errs instead, and [`init_ci_at`] does the scaffolding.
+///
+/// At least one `[[ci.jobs]]` entry existed, or one was discoverable in a
+/// `CircleCI` config file (jerus-org/jci-audit#171). `toml_path` is the
+/// toml's own resolved path and `toml` what was (or would be) done to it;
+/// `ci_files` holds every in-scope `CircleCI` file's own resolved path and
+/// outcome (jerus-org/jci-audit#211 — one `jci-audit.toml` can target more
+/// than one `CircleCI` file; only files actually in scope appear here, never a
+/// file that was never referenced by any job); `notes` is a human-readable
+/// note per concrete change either direction makes — a param/requires drift
+/// correction, a job adopted into managed markers, or a newly-discovered job
+/// appended to `jci-audit.toml`. Printed by the CLI in both check and write
+/// mode, so `check-ci-wiring` states the effect of alignment *before*
+/// anything is changed.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum WireCiOutcome {
-    /// At least one `[[ci.jobs]]` entry existed, or one was discoverable in
-    /// a `CircleCI` config file (jerus-org/jci-audit#171): the toml's own
-    /// resolved path and what was (or would be) done to it, every in-scope
-    /// `CircleCI` file's own resolved path and outcome (jerus-org/
-    /// jci-audit#211 — one `jci-audit.toml` can target more than one
-    /// `CircleCI` file; only files actually in scope appear here, never a
-    /// file that was never referenced by any job), plus a human-readable
-    /// note per concrete change either direction makes — a param/requires
-    /// drift correction, a job adopted into managed markers, or a
-    /// newly-discovered job appended to `jci-audit.toml`. Printed by the
-    /// CLI in both check and write mode, so `check-ci-wiring` states the
-    /// effect of alignment *before* anything is changed.
-    Configured {
-        toml_path: std::path::PathBuf,
-        toml: WriteOutcome,
-        ci_files: Vec<(std::path::PathBuf, WriteOutcome)>,
-        notes: Vec<String>,
-    },
-    /// No `[[ci.jobs]]` entries existed in `jci-audit.toml`, AND nothing
-    /// *usable* was discoverable in the `CircleCI` config either — an
-    /// example was scaffolded into `jci-audit.toml` instead. Only reachable
-    /// when `check` is `false` (`wire-ci`): under `check-ci-wiring`, this
-    /// same situation is an `Err` instead — see [`wire_ci_at`]. The
-    /// `CircleCI` config file is never touched either way. `notes` still
-    /// carries one entry per `jci-audit/*` job discovery found but couldn't
-    /// safely capture (an unrecognized `requires:` shape) — "nothing
-    /// discoverable" means nothing *usable*, not that the config has no
-    /// jci-audit orb jobs at all.
-    Scaffolded { notes: Vec<String> },
+pub(crate) struct WireCiOutcome {
+    pub(crate) toml_path: std::path::PathBuf,
+    pub(crate) toml: WriteOutcome,
+    pub(crate) ci_files: Vec<(std::path::PathBuf, WriteOutcome)>,
+    pub(crate) notes: Vec<String>,
+}
+
+/// What [`init_ci_at`] did: where the scaffold was written, plus one note per
+/// `jci-audit/*` job found in the `CircleCI` config that could not be safely
+/// captured (an unrecognized `requires:` shape) — so a customer still learns a
+/// real job already exists, not just that an example was written.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct InitCiOutcome {
+    pub(crate) toml_path: std::path::PathBuf,
+    pub(crate) notes: Vec<String>,
 }
 
 // ---------------------------------------------------------------------
@@ -2122,6 +2123,109 @@ struct Computed {
     existing: String,
     desired: String,
 }
+/// Everything `wire-ci` and `init-ci` both need before they diverge: the
+/// resolved spec path and its current text, the parsed `[ci]` table, and a
+/// scan of every target `CircleCI` file (read once), with one note per job
+/// discovery found but could not safely capture.
+struct LoadedSpec {
+    config_path: std::path::PathBuf,
+    existing_toml_text: String,
+    spec: CiFile,
+    scans: Vec<FileScan>,
+    notes: Vec<String>,
+}
+
+fn load_spec(start: &Path, config_override: Option<&Path>) -> Result<LoadedSpec> {
+    let config_path = if let Some(p) = config_override {
+        p.to_path_buf()
+    } else {
+        let (deny_path, _) = sync::locate_paths(start)?;
+        let root = deny_path
+            .parent()
+            .context("deny.toml has no parent directory")?;
+        root.join("jci-audit.toml")
+    };
+    let spec_dir = config_path.parent().unwrap_or_else(|| Path::new("."));
+
+    let existing_toml_text = if config_path.is_file() {
+        std::fs::read_to_string(&config_path)
+            .with_context(|| format!("failed to read '{}'", display_path(&config_path, start)))?
+    } else {
+        String::new()
+    };
+    let spec = read_ci_file(&existing_toml_text)?;
+
+    let (default_file, target_files) = resolve_target_files(&spec, spec_dir, start)?;
+
+    let (scans, notes) = scan_target_files(
+        &target_files,
+        &default_file,
+        &spec,
+        spec_dir,
+        &config_path,
+        start,
+    )?;
+    Ok(LoadedSpec {
+        config_path,
+        existing_toml_text,
+        spec,
+        scans,
+        notes,
+    })
+}
+
+/// `init-ci`: write the one-time example `[[ci.jobs]]` scaffold into
+/// `jci-audit.toml` — the only command that does. `flags` shape the example
+/// (which workflow it joins, which `check` flags it enables); anything unset
+/// is prompted for on a terminal and defaulted off one (see
+/// [`gather_scaffold_choices`]). The `CircleCI` config is only read, never
+/// written.
+///
+/// Refuses, writing nothing, when there is nothing to scaffold: the spec
+/// already has `[[ci.jobs]]` entries (overwriting them would discard a
+/// customer's edits), or the `CircleCI` config already has a job `wire-ci`
+/// can capture on its own — scaffolding an example next to it would only
+/// invite a duplicate. Both are caught before any prompt is shown.
+pub(crate) fn init_ci_at(
+    start: &Path,
+    config_override: Option<&Path>,
+    flags: &ScaffoldFlags,
+) -> Result<InitCiOutcome> {
+    let LoadedSpec {
+        config_path,
+        existing_toml_text,
+        spec,
+        scans,
+        notes,
+    } = load_spec(start, config_override)?;
+
+    let shown = display_path(&config_path, start);
+    if !spec.jobs.is_empty() {
+        bail!(
+            "'{shown}' already has [[ci.jobs]] entries — edit it by hand, then run \
+             `jci-audit wire-ci` to apply it"
+        );
+    }
+    if scans.iter().any(|s| !s.discovered.is_empty()) {
+        bail!(
+            "the CircleCI config already has jci-audit job(s) that `jci-audit wire-ci` can capture \
+             into '{shown}' itself — run `jci-audit wire-ci` instead of scaffolding an example"
+        );
+    }
+
+    let existing_ci_lines: Vec<String> = scans
+        .iter()
+        .flat_map(|s| s.existing_text.lines())
+        .map(str::to_string)
+        .collect();
+    let choices = gather_scaffold_choices(flags, &existing_ci_lines)?;
+    let scaffolded = write_scaffold(&existing_toml_text, &choices)?;
+    fs_atomic::write_atomically(&config_path, &scaffolded)?;
+    Ok(InitCiOutcome {
+        toml_path: config_path,
+        notes,
+    })
+}
 
 /// Locate `jci-audit.toml` (an explicit `config_override`, used as given —
 /// mirrors `resolve_publish_record_path`'s "override short-circuits before
@@ -2147,98 +2251,44 @@ struct Computed {
 ///
 /// ```rust,ignore
 /// // `wire-ci`: apply, writing jci-audit.toml/the CI file if either drifted.
-/// let outcome = wire_ci_at(&workspace_root, None, false, None)?;
+/// let outcome = wire_ci_at(&workspace_root, None, false)?;
 /// // `check-ci-wiring`: same reconciliation, never writes, errs on drift.
-/// let outcome = wire_ci_at(&workspace_root, None, true, None)?;
+/// let outcome = wire_ci_at(&workspace_root, None, true)?;
 /// ```
 ///
 /// See `tests::wire_ci_at_applies_configured_jobs_and_never_rewrites_the_spec`
 /// (apply mode) and `tests::wire_ci_at_check_detects_drift_without_writing_anything`
 /// (check mode) for real, currently-passing exercises of both paths.
 ///
-/// `scaffold_flags` only ever shapes a first-run scaffold's one-time
-/// bootstrap write — never an already-scaffolded `jci-audit.toml`. `None`
-/// resolves it as [`ScaffoldChoices::default`], deterministically: no
-/// prompt, no extra file read, regardless of terminal/`$CI` state — every
-/// pre-existing caller (every test, and `check-ci-wiring`, which never
-/// reaches the scaffold write path anyway) passes this. `Some` resolves it
-/// from the given CLI overrides and, for anything still unset, an
-/// interactive prompt or the same default — see [`gather_scaffold_choices`].
-/// **Only the real `wire-ci` CLI dispatch should ever pass `Some`** —
-/// anything else risks blocking on stdin if a terminal happens to be
-/// attached and `$CI` happens to be unset.
+/// With no `[[ci.jobs]]` entries and nothing capturable in the `CircleCI`
+/// config this errs in both modes, before anything is prompted or written,
+/// pointing at `jci-audit init-ci` — the one command that scaffolds the spec
+/// ([`init_ci_at`]).
 pub(crate) fn wire_ci_at(
     start: &Path,
     config_override: Option<&Path>,
     check: bool,
-    scaffold_flags: Option<&ScaffoldFlags>,
 ) -> Result<WireCiOutcome> {
-    let config_path = if let Some(p) = config_override {
-        p.to_path_buf()
-    } else {
-        let (deny_path, _) = sync::locate_paths(start)?;
-        let root = deny_path
-            .parent()
-            .context("deny.toml has no parent directory")?;
-        root.join("jci-audit.toml")
-    };
-    let spec_dir = config_path.parent().unwrap_or_else(|| Path::new("."));
-
-    let existing_toml_text = if config_path.is_file() {
-        std::fs::read_to_string(&config_path)
-            .with_context(|| format!("failed to read '{}'", display_path(&config_path, start)))?
-    } else {
-        String::new()
-    };
-    let spec = read_ci_file(&existing_toml_text)?;
-
-    let (default_file, target_files) = resolve_target_files(&spec, spec_dir, start)?;
-
-    let (scans, mut notes) = scan_target_files(
-        &target_files,
-        &default_file,
-        &spec,
-        spec_dir,
-        &config_path,
-        start,
-    )?;
+    let LoadedSpec {
+        config_path,
+        existing_toml_text,
+        spec,
+        scans,
+        mut notes,
+    } = load_spec(start, config_override)?;
 
     let total_discovered: usize = scans.iter().map(|s| s.discovered.len()).sum();
     if spec.jobs.is_empty() && total_discovered == 0 {
-        if check {
-            let mut message = format!(
-                "'{}' has no [[ci.jobs]] entries — run `jci-audit wire-ci` to scaffold one, edit \
-                 it to match your CI, then re-run",
-                display_path(&config_path, start)
-            );
-            if !notes.is_empty() {
-                message.push_str("\n\nAlso found in the CircleCI config but not captured:\n");
-                message.push_str(&notes.join("\n"));
-            }
-            bail!(message);
+        let mut message = format!(
+            "'{}' has no [[ci.jobs]] entries — run `jci-audit init-ci` to scaffold one, edit \
+             it to match your CI, then run `jci-audit wire-ci`",
+            display_path(&config_path, start)
+        );
+        if !notes.is_empty() {
+            message.push_str("\n\nAlso found in the CircleCI config but not captured:\n");
+            message.push_str(&notes.join("\n"));
         }
-        let choices = match scaffold_flags {
-            // No flags passed at all: the plain wire_ci_at entry point —
-            // always the hardcoded default, never a prompt, never extra
-            // I/O. Every pre-existing caller (tests, check-ci-wiring) gets
-            // exactly this.
-            None => ScaffoldChoices::default(),
-            // Real `wire-ci` CLI dispatch: every target file was already
-            // read into `scans` above (no second read), and every file in
-            // scope — not just the default — contributes workflow names,
-            // so `[ci].discover_files` is honoured here too.
-            Some(flags) => {
-                let existing_ci_lines: Vec<String> = scans
-                    .iter()
-                    .flat_map(|s| s.existing_text.lines())
-                    .map(str::to_string)
-                    .collect();
-                gather_scaffold_choices(flags, &existing_ci_lines)?
-            }
-        };
-        let scaffolded = write_scaffold(&existing_toml_text, &choices)?;
-        fs_atomic::write_atomically(&config_path, &scaffolded)?;
-        return Ok(WireCiOutcome::Scaffolded { notes });
+        bail!(message);
     }
 
     let (computed, all_discovered) = compute_desired(scans, &mut notes)?;
@@ -2258,7 +2308,7 @@ pub(crate) fn wire_ci_at(
         ci_files.push((c.path.clone(), outcome));
     }
 
-    Ok(WireCiOutcome::Configured {
+    Ok(WireCiOutcome {
         toml_path: config_path,
         toml,
         ci_files,
@@ -4853,9 +4903,7 @@ orb_job = \"jci-audit/check_ci_wiring\"
     /// `ci_files` a `Vec`; most existing single-file tests just want the
     /// one entry they know exists).
     fn only_ci_file_outcome(outcome: &WireCiOutcome) -> WriteOutcome {
-        let WireCiOutcome::Configured { ci_files, .. } = outcome else {
-            panic!("expected Configured, got {outcome:?}");
-        };
+        let WireCiOutcome { ci_files, .. } = outcome;
         assert_eq!(ci_files.len(), 1, "got: {ci_files:?}");
         ci_files[0].1
     }
@@ -4870,15 +4918,35 @@ orb_job = \"jci-audit/check\"
 orb_version = \"jerus-org/jci-audit@1.0\"
 ";
 
+    /// `init_ci_at` with `$CI` set, so `gather_scaffold_choices` takes its
+    /// non-interactive branch deterministically (real dialoguer prompts
+    /// aren't unit-tested — see `resolve_scaffold_choices_non_interactive`'s
+    /// own doc comment) instead of blocking on a terminal if one is attached.
+    fn init_ci_non_interactive(
+        dir: &std::path::Path,
+        flags: &ScaffoldFlags,
+    ) -> Result<InitCiOutcome> {
+        let _guard = lock_env();
+        let ci_was = std::env::var("CI").ok();
+        // SAFETY: serialized by ENV_LOCK.
+        unsafe { std::env::set_var("CI", "true") };
+        let outcome = init_ci_at(dir, None, flags);
+        match ci_was {
+            Some(v) => unsafe { std::env::set_var("CI", v) },
+            None => unsafe { std::env::remove_var("CI") },
+        }
+        outcome
+    }
+
     #[test]
-    fn wire_ci_at_first_run_scaffolds_an_example_and_touches_nothing_else() {
+    fn init_ci_at_scaffolds_an_example_and_touches_nothing_else() {
         let dir = tempfile::tempdir().unwrap();
         let (toml_path, config_path) = write_workspace(dir.path(), CONFIG_BASE);
 
-        let outcome = wire_ci_at(dir.path(), None, false, None).unwrap();
-        assert_eq!(outcome, WireCiOutcome::Scaffolded { notes: Vec::new() });
+        let outcome = init_ci_non_interactive(dir.path(), &ScaffoldFlags::default()).unwrap();
+        assert_eq!(outcome.toml_path, toml_path);
+        assert!(outcome.notes.is_empty(), "got: {:?}", outcome.notes);
 
-        assert!(toml_path.is_file());
         let scaffolded = read_ci_file(&std::fs::read_to_string(&toml_path).unwrap()).unwrap();
         assert_eq!(scaffolded.jobs.len(), 1);
         assert_eq!(scaffolded.jobs[0].workflow.as_deref(), Some("validation"));
@@ -4887,31 +4955,77 @@ orb_version = \"jerus-org/jci-audit@1.0\"
     }
 
     #[test]
-    fn wire_ci_at_scaffold_flags_some_scaffolds_like_none_when_non_interactive() {
-        // Forces the non-interactive resolution path deterministically
-        // (real dialoguer prompts aren't unit-tested — see
-        // resolve_scaffold_choices_non_interactive's own doc comment) while
-        // still exercising Some(...)'s scans-derived existing_ci_lines
-        // plumbing end to end: this must run without panicking on a moved
-        // `scans` or a borrow conflict, and must scaffold exactly like the
-        // None path when every flag is left unset.
-        let _guard = lock_env();
-        let ci_was = std::env::var("CI").ok();
-        // SAFETY: serialized by ENV_LOCK.
-        unsafe { std::env::set_var("CI", "true") };
-
+    fn init_ci_at_applies_the_given_flags_when_non_interactive() {
         let dir = tempfile::tempdir().unwrap();
         let (toml_path, _config_path) = write_workspace(dir.path(), CONFIG_BASE);
-        let outcome = wire_ci_at(dir.path(), None, false, Some(&ScaffoldFlags::default())).unwrap();
+        let flags = ScaffoldFlags {
+            workflow: Some("build".to_string()),
+            ..ScaffoldFlags::default()
+        };
 
-        match ci_was {
-            Some(v) => unsafe { std::env::set_var("CI", v) },
-            None => unsafe { std::env::remove_var("CI") },
-        }
+        init_ci_non_interactive(dir.path(), &flags).unwrap();
 
-        assert_eq!(outcome, WireCiOutcome::Scaffolded { notes: Vec::new() });
         let scaffolded = read_ci_file(&std::fs::read_to_string(&toml_path).unwrap()).unwrap();
-        assert_eq!(scaffolded.jobs[0].workflow.as_deref(), Some("validation"));
+        assert_eq!(scaffolded.jobs[0].workflow.as_deref(), Some("build"));
+    }
+
+    #[test]
+    fn init_ci_at_refuses_to_overwrite_a_configured_spec() {
+        let dir = tempfile::tempdir().unwrap();
+        let (toml_path, config_path) = write_workspace(dir.path(), CONFIG_BASE);
+        std::fs::write(&toml_path, CONFIGURED_JOB_TOML).unwrap();
+
+        let err = init_ci_non_interactive(dir.path(), &ScaffoldFlags::default())
+            .unwrap_err()
+            .to_string();
+
+        assert!(err.contains("already has [[ci.jobs]]"), "got: {err}");
+        assert!(err.contains("wire-ci"), "got: {err}");
+        assert_eq!(
+            std::fs::read_to_string(&toml_path).unwrap(),
+            CONFIGURED_JOB_TOML,
+            "the spec must be left exactly as it was"
+        );
+        assert_eq!(std::fs::read_to_string(&config_path).unwrap(), CONFIG_BASE);
+    }
+
+    #[test]
+    fn init_ci_at_refuses_when_the_ci_config_already_has_a_capturable_job() {
+        let dir = tempfile::tempdir().unwrap();
+        let (toml_path, config_path) = write_workspace(dir.path(), CONFIG_WITH_UNMARKED_CHECK_JOB);
+
+        let err = init_ci_non_interactive(dir.path(), &ScaffoldFlags::default())
+            .unwrap_err()
+            .to_string();
+
+        assert!(err.contains("wire-ci"), "got: {err}");
+        assert!(!toml_path.exists(), "nothing may be written");
+        assert_eq!(
+            std::fs::read_to_string(&config_path).unwrap(),
+            CONFIG_WITH_UNMARKED_CHECK_JOB
+        );
+    }
+
+    #[test]
+    fn wire_ci_at_with_no_spec_fails_fast_pointing_to_init_ci_and_writes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let (toml_path, config_path) = write_workspace(dir.path(), CONFIG_BASE);
+
+        let err = wire_ci_at(dir.path(), None, false).unwrap_err().to_string();
+
+        assert!(err.contains("jci-audit init-ci"), "got: {err}");
+        assert!(!toml_path.exists(), "write mode must not scaffold any more");
+        assert_eq!(std::fs::read_to_string(&config_path).unwrap(), CONFIG_BASE);
+    }
+
+    #[test]
+    fn wire_ci_at_check_with_no_spec_also_points_to_init_ci() {
+        let dir = tempfile::tempdir().unwrap();
+        write_workspace(dir.path(), CONFIG_BASE);
+
+        let err = wire_ci_at(dir.path(), None, true).unwrap_err().to_string();
+
+        assert!(err.contains("jci-audit init-ci"), "got: {err}");
     }
 
     /// "Nothing discoverable" must mean nothing *usable*, not that the
@@ -4930,16 +5044,26 @@ workflows:
 ";
 
     #[test]
-    fn wire_ci_at_scaffolded_still_surfaces_an_unsynthesizable_discovery() {
+    fn init_ci_at_still_surfaces_an_unsynthesizable_discovery() {
         let dir = tempfile::tempdir().unwrap();
         write_workspace(dir.path(), CONFIG_WITH_UNSYNTHESIZABLE_CHECK_JOB);
 
-        let outcome = wire_ci_at(dir.path(), None, false, None).unwrap();
-        let WireCiOutcome::Scaffolded { notes } = outcome else {
-            panic!("expected Scaffolded, got {outcome:?}");
-        };
-        assert_eq!(notes.len(), 1, "got: {notes:?}");
-        assert!(notes[0].contains("jci-audit/check"), "got: {notes:?}");
+        let outcome = init_ci_non_interactive(dir.path(), &ScaffoldFlags::default()).unwrap();
+        assert_eq!(outcome.notes.len(), 1, "got: {:?}", outcome.notes);
+        assert!(
+            outcome.notes[0].contains("jci-audit/check"),
+            "got: {:?}",
+            outcome.notes
+        );
+    }
+
+    #[test]
+    fn wire_ci_at_write_mode_fail_fast_surfaces_an_unsynthesizable_discovery() {
+        let dir = tempfile::tempdir().unwrap();
+        write_workspace(dir.path(), CONFIG_WITH_UNSYNTHESIZABLE_CHECK_JOB);
+
+        let err = wire_ci_at(dir.path(), None, false).unwrap_err().to_string();
+        assert!(err.contains("jci-audit/check"), "got: {err}");
     }
 
     #[test]
@@ -4947,9 +5071,7 @@ workflows:
         let dir = tempfile::tempdir().unwrap();
         write_workspace(dir.path(), CONFIG_WITH_UNSYNTHESIZABLE_CHECK_JOB);
 
-        let err = wire_ci_at(dir.path(), None, true, None)
-            .unwrap_err()
-            .to_string();
+        let err = wire_ci_at(dir.path(), None, true).unwrap_err().to_string();
         assert!(err.contains("jci-audit/check"), "got: {err}");
     }
 
@@ -4958,7 +5080,7 @@ workflows:
         let dir = tempfile::tempdir().unwrap();
         let (toml_path, config_path) = write_workspace(dir.path(), CONFIG_BASE);
 
-        let err = wire_ci_at(dir.path(), None, true, None);
+        let err = wire_ci_at(dir.path(), None, true);
         assert!(err.is_err());
         assert!(!toml_path.is_file());
         assert_eq!(std::fs::read_to_string(&config_path).unwrap(), CONFIG_BASE);
@@ -4970,10 +5092,10 @@ workflows:
         let (toml_path, config_path) = write_workspace(dir.path(), CONFIG_BASE);
         std::fs::write(&toml_path, CONFIGURED_JOB_TOML).unwrap();
 
-        let outcome = wire_ci_at(dir.path(), None, false, None).unwrap();
+        let outcome = wire_ci_at(dir.path(), None, false).unwrap();
         assert_eq!(
             outcome,
-            WireCiOutcome::Configured {
+            WireCiOutcome {
                 toml_path: toml_path.clone(),
                 toml: WriteOutcome::InSync,
                 ci_files: vec![(config_path.clone(), WriteOutcome::Wrote)],
@@ -4996,10 +5118,10 @@ workflows:
         let (toml_path, config_path) = write_workspace(dir.path(), CONFIG_BASE);
         std::fs::write(&toml_path, CONFIGURED_JOB_TOML).unwrap();
 
-        wire_ci_at(dir.path(), None, false, None).unwrap();
+        wire_ci_at(dir.path(), None, false).unwrap();
         let ci_after_first = std::fs::read_to_string(&config_path).unwrap();
 
-        let outcome = wire_ci_at(dir.path(), None, false, None).unwrap();
+        let outcome = wire_ci_at(dir.path(), None, false).unwrap();
         assert_eq!(only_ci_file_outcome(&outcome), WriteOutcome::InSync);
         assert_eq!(
             std::fs::read_to_string(&config_path).unwrap(),
@@ -5013,12 +5135,12 @@ workflows:
         let (toml_path, config_path) = write_workspace(dir.path(), CONFIG_BASE);
         std::fs::write(&toml_path, CONFIGURED_JOB_TOML).unwrap();
 
-        wire_ci_at(dir.path(), None, false, None).unwrap();
+        wire_ci_at(dir.path(), None, false).unwrap();
         // Hand-revert the CI file only.
         std::fs::write(&config_path, CONFIG_BASE).unwrap();
         let toml_before = std::fs::read_to_string(&toml_path).unwrap();
 
-        let outcome = wire_ci_at(dir.path(), None, true, None).unwrap();
+        let outcome = wire_ci_at(dir.path(), None, true).unwrap();
         assert_eq!(only_ci_file_outcome(&outcome), WriteOutcome::Drift);
         assert_eq!(std::fs::read_to_string(&config_path).unwrap(), CONFIG_BASE);
         assert_eq!(std::fs::read_to_string(&toml_path).unwrap(), toml_before);
@@ -5030,7 +5152,7 @@ workflows:
         std::fs::write(dir.path().join("deny.toml"), "[advisories]\n").unwrap();
         std::fs::write(dir.path().join("jci-audit.toml"), CONFIGURED_JOB_TOML).unwrap();
 
-        let err = wire_ci_at(dir.path(), None, false, None);
+        let err = wire_ci_at(dir.path(), None, false);
         assert!(err.is_err());
         assert!(!dir.path().join(".circleci/config.yml").exists());
     }
@@ -5048,7 +5170,7 @@ required_by = [\"deploy\"]
 ";
         std::fs::write(&toml_path, toml).unwrap();
 
-        let err = wire_ci_at(dir.path(), None, false, None);
+        let err = wire_ci_at(dir.path(), None, false);
         assert!(err.is_err());
         assert_eq!(
             std::fs::read_to_string(&config_path).unwrap(),
@@ -5087,7 +5209,7 @@ orb_job = \"jci-audit/publish_record\"
 ";
         std::fs::write(&toml_path, toml).unwrap();
 
-        let err = wire_ci_at(dir.path(), None, false, None);
+        let err = wire_ci_at(dir.path(), None, false);
         assert!(
             err.is_err(),
             "publish_record's unrecognized requires: must bail"
@@ -5113,10 +5235,8 @@ orb_job = \"jci-audit/publish_record\"
         )
         .unwrap();
 
-        let outcome = wire_ci_at(dir.path(), Some(&spec_path), false, None).unwrap();
-        let WireCiOutcome::Configured { ci_files, .. } = &outcome else {
-            panic!("expected Configured, got {outcome:?}");
-        };
+        let outcome = wire_ci_at(dir.path(), Some(&spec_path), false).unwrap();
+        let WireCiOutcome { ci_files, .. } = &outcome;
         assert_eq!(ci_files.len(), 1, "got: {ci_files:?}");
         assert_eq!(ci_files[0].0, dir.path().join(".circleci-config.yml"));
         assert_eq!(ci_files[0].1, WriteOutcome::Wrote);
@@ -5139,7 +5259,7 @@ orb_version = \"jerus-org/jci-audit@1.0\"
 ";
         std::fs::write(&toml_path, toml).unwrap();
 
-        wire_ci_at(dir.path(), None, false, None).unwrap();
+        wire_ci_at(dir.path(), None, false).unwrap();
         let ci_text = std::fs::read_to_string(&config_path).unwrap();
         assert!(ci_text.contains("      - jci-audit/check"));
         assert!(ci_text.contains("      - jci-audit/publish_record"));
@@ -5156,10 +5276,8 @@ orb_version = \"jerus-org/jci-audit@1.0\"
         // not fall back to the canned scaffold.
         std::fs::write(&toml_path, "").unwrap();
 
-        let outcome = wire_ci_at(dir.path(), None, false, None).unwrap();
-        let WireCiOutcome::Configured { toml, .. } = &outcome else {
-            panic!("expected Configured (discovery found a real job), not Scaffolded");
-        };
+        let outcome = wire_ci_at(dir.path(), None, false).unwrap();
+        let WireCiOutcome { toml, .. } = &outcome;
         assert_eq!(*toml, WriteOutcome::Wrote);
         assert_eq!(
             only_ci_file_outcome(&outcome),
@@ -5186,10 +5304,8 @@ orb_version = \"jerus-org/jci-audit@1.0\"
         let (toml_path, _) = write_workspace(dir.path(), CONFIG_WITH_UNMARKED_CHECK_JOB);
         std::fs::write(&toml_path, "").unwrap();
 
-        let outcome = wire_ci_at(dir.path(), None, true, None).unwrap();
-        let WireCiOutcome::Configured { toml, .. } = &outcome else {
-            panic!("expected Configured");
-        };
+        let outcome = wire_ci_at(dir.path(), None, true).unwrap();
+        let WireCiOutcome { toml, .. } = &outcome;
         assert_eq!(*toml, WriteOutcome::Drift);
         assert_eq!(only_ci_file_outcome(&outcome), WriteOutcome::Drift);
         // check mode: neither file actually touched.
@@ -5210,10 +5326,8 @@ deny_unused_licenses = \"true\"
 ";
         std::fs::write(&toml_path, toml).unwrap();
 
-        let outcome = wire_ci_at(dir.path(), None, false, None).unwrap();
-        let WireCiOutcome::Configured { toml, .. } = outcome else {
-            panic!("expected Configured");
-        };
+        let outcome = wire_ci_at(dir.path(), None, false).unwrap();
+        let WireCiOutcome { toml, .. } = outcome;
         // Already declared — Gap B must not append a duplicate entry.
         assert_eq!(toml, WriteOutcome::InSync);
         let got = read_ci_file(&std::fs::read_to_string(&toml_path).unwrap()).unwrap();
@@ -5239,10 +5353,8 @@ workflows:
         let (toml_path, _) = write_workspace(dir.path(), content);
         std::fs::write(&toml_path, "").unwrap();
 
-        let outcome = wire_ci_at(dir.path(), None, false, None).unwrap();
-        let WireCiOutcome::Configured { toml, .. } = outcome else {
-            panic!("expected Configured");
-        };
+        let outcome = wire_ci_at(dir.path(), None, false).unwrap();
+        let WireCiOutcome { toml, .. } = outcome;
         assert_eq!(toml, WriteOutcome::Wrote);
 
         let got = read_ci_file(&std::fs::read_to_string(&toml_path).unwrap()).unwrap();
@@ -5302,7 +5414,7 @@ file = \".circleci/release.yml\"
 ";
         std::fs::write(&toml_path, toml).unwrap();
 
-        wire_ci_at(dir.path(), None, false, None).unwrap();
+        wire_ci_at(dir.path(), None, false).unwrap();
 
         let config_text = std::fs::read_to_string(&config_path).unwrap();
         assert!(
@@ -5363,7 +5475,7 @@ file = \"./.circleci/release.yml\"
 ";
         std::fs::write(&toml_path, toml).unwrap();
 
-        wire_ci_at(dir.path(), None, false, None).unwrap();
+        wire_ci_at(dir.path(), None, false).unwrap();
 
         let release_text = std::fs::read_to_string(&release_path).unwrap();
         assert!(
@@ -5408,7 +5520,7 @@ params = { deny_unused_licenses = \"false\" }
 ";
         std::fs::write(&toml_path, toml).unwrap();
 
-        wire_ci_at(dir.path(), None, false, None).unwrap();
+        wire_ci_at(dir.path(), None, false).unwrap();
 
         let config_text = std::fs::read_to_string(&config_path).unwrap();
         assert!(
@@ -5460,7 +5572,7 @@ orb_version = \"jerus-org/jci-audit@1.0\"
 file = \".circleci/release.yml\"
 ";
         std::fs::write(&toml_path, toml).unwrap();
-        wire_ci_at(dir.path(), None, false, None).unwrap();
+        wire_ci_at(dir.path(), None, false).unwrap();
 
         // Hand-revert only release.yml.
         std::fs::write(
@@ -5477,10 +5589,8 @@ workflows:
         )
         .unwrap();
 
-        let outcome = wire_ci_at(dir.path(), None, true, None).unwrap();
-        let WireCiOutcome::Configured { ci_files, .. } = &outcome else {
-            panic!("expected Configured, got {outcome:?}");
-        };
+        let outcome = wire_ci_at(dir.path(), None, true).unwrap();
+        let WireCiOutcome { ci_files, .. } = &outcome;
         assert_eq!(ci_files.len(), 2, "got: {ci_files:?}");
         let config_outcome = ci_files
             .iter()
@@ -5507,10 +5617,7 @@ file = \".circleci/release.yml\"
 ";
         std::fs::write(&toml_path, toml).unwrap();
 
-        let err = format!(
-            "{:?}",
-            wire_ci_at(dir.path(), None, false, None).unwrap_err()
-        );
+        let err = format!("{:?}", wire_ci_at(dir.path(), None, false).unwrap_err());
         // Names the actually-missing file up front — the generic hint text
         // that follows mentions config.yml too, which is fine.
         assert!(
@@ -5544,10 +5651,8 @@ file = \".circleci/release.yml\"
 ";
         std::fs::write(&toml_path, toml).unwrap();
 
-        let outcome = wire_ci_at(dir.path(), None, false, None).unwrap();
-        let WireCiOutcome::Configured { ci_files, .. } = &outcome else {
-            panic!("expected Configured, got {outcome:?}");
-        };
+        let outcome = wire_ci_at(dir.path(), None, false).unwrap();
+        let WireCiOutcome { ci_files, .. } = &outcome;
         assert_eq!(ci_files.len(), 1, "got: {ci_files:?}");
         assert_eq!(ci_files[0].0, release_path);
         assert!(
@@ -5583,10 +5688,8 @@ discover_files = [\".circleci/release.yml\"]
 ";
         std::fs::write(&toml_path, toml).unwrap();
 
-        let outcome = wire_ci_at(dir.path(), None, false, None).unwrap();
-        let WireCiOutcome::Configured { .. } = &outcome else {
-            panic!("expected Configured (discovery found real jobs), got {outcome:?}");
-        };
+        let outcome = wire_ci_at(dir.path(), None, false).unwrap();
+        let WireCiOutcome { .. } = &outcome;
 
         let toml_text = std::fs::read_to_string(&toml_path).unwrap();
         let got = read_ci_file(&toml_text).unwrap();
@@ -5613,10 +5716,8 @@ discover_files = [\".circleci/release.yml\"]
         assert!(release_text.contains(MANAGED_BEGIN), "got: {release_text}");
 
         // Idempotent: a second run is a no-op.
-        let second = wire_ci_at(dir.path(), None, true, None).unwrap();
-        let WireCiOutcome::Configured { toml, ci_files, .. } = &second else {
-            panic!("expected Configured, got {second:?}");
-        };
+        let second = wire_ci_at(dir.path(), None, true).unwrap();
+        let WireCiOutcome { toml, ci_files, .. } = &second;
         assert_eq!(*toml, WriteOutcome::InSync);
         assert!(
             ci_files.iter().all(|(_, o)| *o == WriteOutcome::InSync),
@@ -5634,10 +5735,7 @@ discover_files = [\".circleci/release.yml\"]
 ";
         std::fs::write(&toml_path, toml).unwrap();
 
-        let err = format!(
-            "{:?}",
-            wire_ci_at(dir.path(), None, false, None).unwrap_err()
-        );
+        let err = format!("{:?}", wire_ci_at(dir.path(), None, false).unwrap_err());
         assert!(err.contains("release.yml"), "got: {err}");
         assert!(err.contains("discover_files"), "got: {err}");
     }

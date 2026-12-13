@@ -65,7 +65,7 @@ flowchart LR
 | `publish_record.rs` | `publish-record` (#75 phase 2): uploads a release's record, its `.sig`, and its signing `.pub` key as named GitHub release assets, so `remote.rs` has something to fetch. |
 | `prune.rs` | Stale-ignore detector: runs the audit tool from outside the workspace (so no local ignore file is discovered) to get the **naked** result, and flags configured ignores that no longer fire. |
 | `init.rs` | Scaffolds the standard `deny.toml` policy template, or adds its missing keys to an existing file, plus the derived `.cargo/audit.toml`. |
-| `wire_ci.rs` | `wire-ci`/`check-ci-wiring`: wires the published `jerus-org/jci-audit` orb job(s) into a consumer's `.circleci/config.yml`, and checks whether that wiring has drifted. |
+| `wire_ci.rs` | `init-ci`/`wire-ci`/`check-ci-wiring`: scaffolds the wiring spec, wires the published `jerus-org/jci-audit` orb job(s) into a consumer's `.circleci/config.yml`, and checks whether that wiring has drifted. |
 | `preflight.rs` | Presence-checks `cargo-audit`/`cargo-deny`/`cargo-about`/bare `cargo`/`rsign` before any subcommand shells out to them, with per-tool install guidance. |
 | `runtime.rs` | The single-thread tokio runtime idiom shared by every synchronous-facing async caller (`remote.rs`, `publish_record.rs`), so each reuses one runtime instead of paying setup/teardown per call. |
 | `diagnostics.rs` | Parses `cargo-deny`'s `warning[code]:` stderr lines into counts, so a captured run still surfaces what needs attention. |
@@ -81,7 +81,8 @@ flowchart LR
 | `prune [--check]` | PR + scheduled | Detect advisory ignores that no longer fire. |
 | `verify` | Audit / retrospective | Re-check a past release's record against a real checkout, or — with no checkout — fetch and signature-check the published release's record instead. |
 | `init` | Scaffold | Write the standard `deny.toml` template, or add its missing keys to an existing one. |
-| `wire-ci` | Scaffold / dev | Wire the published orb job(s) into a consumer's `.circleci/config.yml`. |
+| `init-ci` | Scaffold / dev | Scaffold `jci-audit.toml`'s `[[ci.jobs]]` wiring spec (an example to review and adapt); refuses if one already exists. |
+| `wire-ci` | Scaffold / dev | Wire the published orb job(s) the spec declares into a consumer's `.circleci/config.yml`; errs, pointing at `init-ci`, if there is no spec yet. |
 | `check-ci-wiring` | PR + dev | Detect drift between `wire-ci`'s managed CI region and what it would generate now; check-only, takes no flags. |
 | `publish-record` | Release gate | Upload a release's record and signature as GitHub release assets, for `verify`'s remote path to fetch. |
 

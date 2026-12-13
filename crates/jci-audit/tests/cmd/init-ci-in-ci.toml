@@ -1,0 +1,8 @@
+bin.name = "jci-audit"
+args = ["-q", "init-ci"]
+env.add.CI = "true"
+fs.cwd = "in-ci.in"
+fs.sandbox = true
+status.code = 1
+stdout = ""
+stderr = "Error: init-ci writes files and prompts, so it is for local use, but $CI is set. Run it locally and commit jci-audit.toml; in CI use `jci-audit check-ci-wiring`\n"
