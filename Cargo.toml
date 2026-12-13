@@ -50,7 +50,7 @@ spdx = "0.13.8"
 # Interactive prompts for wire-ci's first-run scaffold — same version pin as
 # gen-circleci-orb's own init dialogue, this org's existing precedent for
 # this shape of onboarding.
-dialoguer = "0.12.0"
+dialoguer = "0.12.1"
 # TTY detection backing wire-ci's is_non_interactive. Pinned to the same
 # version dialoguer's own dependency tree already pulls in, so there's only
 # ever one `console` in the graph, not two.
