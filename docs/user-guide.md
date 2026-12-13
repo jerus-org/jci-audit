@@ -22,7 +22,7 @@ jci-audit check [OPTIONS]
 Options:
       --manifest-path <MANIFEST_PATH>  Path to the Cargo.toml (or its directory) to check [default: .]
       --deny-stale-exceptions          Fail if a configured [[bans.skip]] exception no longer fires
-      --deny-unused-licenses           Fail if deny.toml allows a license nothing in the graph uses
+      --deny-unused-licenses           Fail if deny.toml allows a license that no dependency in the graph uses
       --deny-stale-notices             Fail if the license set changed since the committed notices
       --deny-warnings                  Fail if the tools report any warning
 ```
@@ -44,7 +44,7 @@ require cleanup on just that one thing without failing on every unrelated warnin
 
 - `--deny-stale-exceptions` — a configured `[[bans.skip]]` exception cargo-deny already reports
   as `warning[unmatched-skip]`/`warning[unnecessary-skip]`. Mirrors [`prune --check`](#prune).
-- `--deny-unused-licenses` — a `deny.toml` allow-list entry nothing in the graph actually uses,
+- `--deny-unused-licenses` — a `deny.toml` allow-list entry for a license that no dependency in the graph actually uses,
   reported as `warning[license-not-encountered]`.
 - `--deny-stale-notices` — compares a fresh `cargo-about` render's license names against the
   committed `THIRD-PARTY-LICENSES.md`. Only fails if the set grew (a license substituted or

@@ -62,7 +62,7 @@ enum Commands {
         #[arg(long, help_heading = "Output")]
         deny_stale_exceptions: bool,
 
-        /// Fail if deny.toml allows a license nothing in the graph uses.
+        /// Fail if deny.toml allows a license that no dependency in the graph uses.
         ///
         /// cargo-deny already reports this as `warning[license-not-encountered]`
         /// (surfaced via --deny-warnings too, along with every other warning) —

@@ -80,7 +80,7 @@ pub(crate) struct CheckReport {
     /// own visibility on top of it, not a cargo-deny diagnostic.
     pub(crate) accepted_warnings: crate::exceptions::AcceptedWarnings,
     /// Licenses `deny.toml`'s `[licenses] allow` list permits but that
-    /// nothing in the graph carries (cargo-deny's `license-not-encountered`),
+    /// no dependency in the graph carries (cargo-deny's `license-not-encountered`),
     /// named individually — see [`unused_license_names`] for why this needs
     /// its own parse rather than reusing [`CheckReport::warnings`]' counts.
     pub(crate) unused_licenses: Vec<String>,
