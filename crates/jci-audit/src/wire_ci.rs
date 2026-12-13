@@ -547,7 +547,7 @@ fn gather_scaffold_choices(
         }
     };
     let deny_unused_licenses = confirm(
-        "Fail if deny.toml allows a license nothing in the graph uses?",
+        "Fail if deny.toml allows a license that no dependency in the graph uses?",
         flags.deny_unused_licenses,
         defaults.deny_unused_licenses,
     )?;
