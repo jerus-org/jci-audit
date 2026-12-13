@@ -79,8 +79,8 @@ jci-audit verify 1.2.0
 # Scaffold a standard deny.toml (or add its missing keys to yours) + derived .cargo/audit.toml
 jci-audit init
 
-# Scaffold jci-audit.toml's [ci] wiring spec: one example [[ci.jobs]] entry
-# to review and adapt by hand. Prompts for the workflow and check's flags on
+# Scaffold jci-audit.toml's [ci] wiring spec: example [[ci.jobs]] entries (check + check_ci_wiring)
+# to review and adapt by hand. Prompts for the workflow, check's flags and the wiring check on
 # a terminal; refuses if the spec already has entries. Local/human only.
 jci-audit init-ci [--config jci-audit.toml]
 

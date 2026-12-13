@@ -335,6 +335,12 @@ enum Commands {
         /// Unset and non-interactive: off. Unset and interactive: prompted.
         #[arg(long, help_heading = "Scaffold")]
         deny_stale_notices: Option<bool>,
+
+        /// Whether to also scaffold a `check_ci_wiring` job that fails when
+        /// the CI config drifts from `jci-audit.toml`. Unset and
+        /// non-interactive: on. Unset and interactive: prompted.
+        #[arg(long, help_heading = "Scaffold")]
+        wiring_check: Option<bool>,
     },
     /// Check that the `CircleCI` config matches `jci-audit.toml`'s `[ci]`
     /// wiring spec, without writing.
@@ -435,6 +441,7 @@ impl Cli {
                 deny_unused_licenses,
                 deny_stale_exceptions,
                 deny_stale_notices,
+                wiring_check,
             } => run_init_ci(
                 config.as_deref(),
                 &wire_ci::ScaffoldFlags {
@@ -442,6 +449,7 @@ impl Cli {
                     deny_unused_licenses: *deny_unused_licenses,
                     deny_stale_exceptions: *deny_stale_exceptions,
                     deny_stale_notices: *deny_stale_notices,
+                    wiring_check: *wiring_check,
                 },
             ),
             Commands::CheckCiWiring { config } => run_wire_ci(config.as_deref(), true),

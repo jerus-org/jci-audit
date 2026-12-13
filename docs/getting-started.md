@@ -58,8 +58,9 @@ jci-audit init-ci
 jci-audit wire-ci
 ```
 
-`init-ci` scaffolds `jci-audit.toml` with a single example `jci-audit/check` job in a `validation`
-workflow (it prompts for the workflow and `check`'s flags on a terminal). Review and adapt it by
+`init-ci` scaffolds `jci-audit.toml` with an example `jci-audit/check` job and a `jci-audit/check_ci_wiring`
+job in a `validation` workflow (it prompts for the workflow, `check`'s flags and the wiring check on
+a terminal; `--wiring-check false` leaves the latter out). Review and adapt it by
 hand — add `release-prep`/`sync`/`prune` jobs, change the workflow name, tune params — then run
 `wire-ci` to write (or resync) the `jerus-org/jci-audit` orb job(s) it declares into your
 `.circleci/config.yml`. Running `wire-ci` first, with no `[[ci.jobs]]` yet, stops and tells you to
