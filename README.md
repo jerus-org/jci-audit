@@ -25,7 +25,8 @@ cargo binstall jci-audit                          # or: cargo install jci-audit
 cargo binstall cargo-audit cargo-deny cargo-about # jci-audit orchestrates these; all three on PATH
 
 jci-audit init                        # scaffold, or complete an existing, deny.toml + derived .cargo/audit.toml
-jci-audit wire-ci                     # scaffolds jci-audit.toml first run; review, then re-run to wire CI
+jci-audit init-ci                     # scaffold jci-audit.toml's [[ci.jobs]] spec; review and adapt it
+jci-audit wire-ci                     # apply that spec to your CircleCI config
 jci-audit check                       # PR/dev gate: cargo-deny policy + a live cargo-audit scan
 jci-audit release-prep 1.2.0          # release gate: reproducible, pinned-advisory-db validation
 ```

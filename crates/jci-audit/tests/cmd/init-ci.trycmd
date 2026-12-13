@@ -1,0 +1,71 @@
+```
+$ jci-audit init-ci -h
+Scaffold the `[[ci.jobs]]` wiring spec that `wire-ci` applies
+
+Usage: jci-audit init-ci [OPTIONS]
+
+Options:
+  -v, --verbose...  Increase logging verbosity
+  -q, --quiet...    Decrease logging verbosity
+  -h, --help        Print help (see more with '--help')
+
+Input:
+      --config <CONFIG>  Path to the jci-audit.toml-shaped wiring spec to write
+
+Scaffold:
+      --workflow <WORKFLOW>
+          Which workflow the example `check` job joins. Unset and non-interactive: `validation`. Unset and interactive: offered as a choice, alongside any workflow names already declared in the target `CircleCI` config
+      --deny-unused-licenses <DENY_UNUSED_LICENSES>
+          Whether the example `check` job sets `--deny-unused-licenses`. Unset and non-interactive: on (matching this repo's own dogfooded example). Unset and interactive: prompted [possible values: true, false]
+      --deny-stale-exceptions <DENY_STALE_EXCEPTIONS>
+          Whether the example `check` job sets `--deny-stale-exceptions`. Unset and non-interactive: on. Unset and interactive: prompted [possible values: true, false]
+      --deny-stale-notices <DENY_STALE_NOTICES>
+          Whether the example `check` job sets `--deny-stale-notices`. Unset and non-interactive: off. Unset and interactive: prompted [possible values: true, false]
+
+$ jci-audit init-ci --help
+Scaffold the `[[ci.jobs]]` wiring spec that `wire-ci` applies.
+
+Writes one example `jci-audit/check` job into `jci-audit.toml` for you to review and adapt, then run `wire-ci` to apply it — mirroring `init`'s role for `deny.toml`. The `CircleCI` config is only read, never written. With no flags and a terminal attached it prompts for anything still unset instead of silently assuming a default; unset off a terminal, it falls back to this repo's own dogfooded example.
+
+Refuses, writing nothing, when `jci-audit.toml` already has `[[ci.jobs]]` entries, or when the `CircleCI` config already has a jci-audit job that `wire-ci` can capture itself.
+
+For a human to run locally and commit the result — it refuses to run when `$CI` is set.
+
+Usage: jci-audit init-ci [OPTIONS]
+
+Options:
+  -v, --verbose...
+          Increase logging verbosity
+
+  -q, --quiet...
+          Decrease logging verbosity
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Input:
+      --config <CONFIG>
+          Path to the jci-audit.toml-shaped wiring spec to write.
+          
+          Defaults to `jci-audit.toml` relative to the nearest deny.toml above the current directory. An explicit value is used as given — `[ci].file` (the `CircleCI` config to read) then resolves relative to ITS OWN parent directory, not the workspace root.
+
+Scaffold:
+      --workflow <WORKFLOW>
+          Which workflow the example `check` job joins. Unset and non-interactive: `validation`. Unset and interactive: offered as a choice, alongside any workflow names already declared in the target `CircleCI` config
+
+      --deny-unused-licenses <DENY_UNUSED_LICENSES>
+          Whether the example `check` job sets `--deny-unused-licenses`. Unset and non-interactive: on (matching this repo's own dogfooded example). Unset and interactive: prompted
+          
+          [possible values: true, false]
+
+      --deny-stale-exceptions <DENY_STALE_EXCEPTIONS>
+          Whether the example `check` job sets `--deny-stale-exceptions`. Unset and non-interactive: on. Unset and interactive: prompted
+          
+          [possible values: true, false]
+
+      --deny-stale-notices <DENY_STALE_NOTICES>
+          Whether the example `check` job sets `--deny-stale-notices`. Unset and non-interactive: off. Unset and interactive: prompted
+          
+          [possible values: true, false]
+
+```

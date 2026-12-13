@@ -224,8 +224,44 @@ jci-audit init            # create deny.toml, or add the standard keys it lacks
 jci-audit init --force    # replace deny.toml with the standard template
 ```
 
-`init` only writes the policy files above — it doesn't touch your CI config. Run [`wire-ci`](#wire-ci)
-next to get `jci-audit check` actually running in your pipeline.
+`init` only writes the policy files above — it doesn't touch your CI config. Run
+[`init-ci`](#init-ci) and then [`wire-ci`](#wire-ci) to get `jci-audit check` actually running in
+your pipeline.
+
+## `init-ci`
+
+```
+jci-audit init-ci [OPTIONS]
+
+Options:
+      --config <CONFIG>                  Path to the jci-audit.toml-shaped wiring spec to write
+      --workflow <WORKFLOW>               Which workflow the example check job joins
+      --deny-unused-licenses <true|false> Whether the example enables --deny-unused-licenses
+      --deny-stale-exceptions <true|false> Whether the example enables --deny-stale-exceptions
+      --deny-stale-notices <true|false>   Whether the example enables --deny-stale-notices
+```
+
+Scaffolds `jci-audit.toml` with one example `jci-audit/check` job for you to review and adapt by
+hand (add more jobs, rename the workflow, change params), then apply with [`wire-ci`](#wire-ci).
+It mirrors [`init`](#init)'s role for `deny.toml`, and it only reads the CircleCI config, never
+writes it.
+
+With a terminal attached and nothing set, it **prompts** for the workflow (offering any workflow
+names already declared in the target CircleCI config, alongside `validation`) and each check flag,
+defaulting to this repo's own dogfooded example (`validation`, `deny_unused_licenses`/
+`deny_stale_exceptions` on, `deny_stale_notices` off). With no terminal attached (a script, a
+redirected stderr) it silently uses those same defaults instead of prompting — set the flags
+explicitly if you want something else.
+
+It refuses, writing nothing and before any prompt, when `jci-audit.toml` already has `[[ci.jobs]]`
+entries (it never overwrites your edits), or when the CircleCI config already has a jci-audit job
+that `wire-ci` can capture itself. Like `wire-ci`, it **refuses to run when `$CI` is set**.
+
+```bash
+jci-audit init-ci                            # jci-audit.toml at the default location, prompting
+jci-audit init-ci --config path/to/jci-audit.toml
+jci-audit init-ci --workflow build --deny-stale-notices true   # non-interactive, e.g. in a script
+```
 
 ## `wire-ci`
 
@@ -233,34 +269,14 @@ next to get `jci-audit check` actually running in your pipeline.
 jci-audit wire-ci [OPTIONS]
 
 Options:
-      --config <CONFIG>                  Path to the jci-audit.toml-shaped wiring spec to read
-                                          (and, if it has no [[ci.jobs]] entries yet, scaffold an
-                                          example into)
-      --workflow <WORKFLOW>               First-run scaffold only: which workflow the example
-                                          check job joins
-      --deny-unused-licenses <true|false> First-run scaffold only: whether the example enables
-                                          --deny-unused-licenses
-      --deny-stale-exceptions <true|false> First-run scaffold only: whether the example enables
-                                          --deny-stale-exceptions
-      --deny-stale-notices <true|false>   First-run scaffold only: whether the example enables
-                                          --deny-stale-notices
+      --config <CONFIG>  Path to the jci-audit.toml-shaped wiring spec to read
 ```
 
 Writes (or resyncs) the `jerus-org/jci-audit` orb job(s) declared in `jci-audit.toml`'s `[ci]`
-table into the CircleCI config named there (`.circleci/config.yml` by default). With no
-`jci-audit.toml` yet, the first run scaffolds one with a single example `jci-audit/check` job —
-review and adapt it by hand (add more jobs, rename the workflow, change params), then re-run
-`wire-ci` to apply what you edited. Every run after that applies whatever `[[ci.jobs]]` currently
-says, without rewriting entries you didn't touch. Local/human-only: run it, review the diff, and
-commit the result.
-
-The four flags above only shape that first-run scaffold, never an already-scaffolded
-`jci-audit.toml`. With a terminal attached and nothing set, scaffolding **prompts** for the
-workflow (offering any workflow names already declared in the target CircleCI config, alongside
-`validation`) and each check flag, defaulting to this repo's own dogfooded example
-(`validation`, `deny_unused_licenses`/`deny_stale_exceptions` on, `deny_stale_notices` off). With no terminal
-attached (a script, a redirected stderr) it silently uses those same defaults instead of
-prompting — set the flags explicitly if you want something else.
+table into the CircleCI config named there (`.circleci/config.yml` by default). Every run applies
+whatever `[[ci.jobs]]` currently says, without rewriting entries you didn't touch. With no
+`[[ci.jobs]]` entries yet it stops before asking or changing anything and tells you to run
+[`init-ci`](#init-ci) first. Local/human-only: run it, review the diff, and commit the result.
 
 `wire-ci` **refuses to run when `$CI` is set** (anything but empty, `false` or `0`), and exits non-zero. It rewrites files, so a CI job
 running it would only change its own throwaway checkout and pass whatever the drift; use
@@ -269,7 +285,6 @@ running it would only change its own throwaway checkout and pass whatever the dr
 ```bash
 jci-audit wire-ci                            # jci-audit.toml at the default location
 jci-audit wire-ci --config path/to/jci-audit.toml
-jci-audit wire-ci --workflow build --deny-stale-notices true   # non-interactive, e.g. in a script
 ```
 
 ## `check-ci-wiring`

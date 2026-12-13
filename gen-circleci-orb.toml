@@ -68,6 +68,11 @@ interactive = true
 # in the first place.
 interactive = true
 
+[subcommand.init-ci]
+# Writes jci-audit.toml and prompts on a terminal, so it is human/local only,
+# like `wire-ci`: excluded from orb generation so no CI job can run it.
+interactive = true
+
 # Check-only post-merge chain (gen-circleci-orb#462): after a Renovate PR
 # merges, build the binary fresh, run `generate --check` against main, then
 # pack and review the committed orb. Nothing is recorded or pushed to main.
