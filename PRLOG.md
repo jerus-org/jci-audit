@@ -57,6 +57,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 - deps: lock file maintenance(pr [#338])
 - deps: lock file maintenance(pr [#343])
 - deps: update rust crate console to 0.16.8(pr [#339])
+- deps: update rust crate dialoguer to 0.12.1(pr [#340])
 
 ## [0.1.25] - 2026-10-04
 
@@ -827,6 +828,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 [#338]: https://github.com/jerus-org/jci-audit/pull/338
 [#343]: https://github.com/jerus-org/jci-audit/pull/343
 [#339]: https://github.com/jerus-org/jci-audit/pull/339
+[#340]: https://github.com/jerus-org/jci-audit/pull/340
 [Unreleased]: https://github.com/jerus-org/jci-audit/compare/v0.1.25...HEAD
 [0.1.25]: https://github.com/jerus-org/jci-audit/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/jerus-org/jci-audit/compare/v0.1.23...v0.1.24
