@@ -407,12 +407,18 @@ fn job_spec_to_table(job: &JobSpec) -> Table {
 /// `wire-ci` run: which workflow it joins, and which of `check`'s own
 /// opt-in flags are on. `Default` matches this repo's own dogfooded
 /// example — a real, working starting point, not an arbitrary one.
+// One independent yes/no per prompt: a state machine would only obscure that.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ScaffoldChoices {
     pub(crate) workflow: String,
     pub(crate) deny_unused_licenses: bool,
     pub(crate) deny_stale_exceptions: bool,
     pub(crate) deny_stale_notices: bool,
+    /// Also scaffold a `jci-audit/check_ci_wiring` job in the same workflow,
+    /// so drift between `jci-audit.toml` and the CI config fails the
+    /// pipeline (jerus-org/jci-audit#347).
+    pub(crate) wiring_check: bool,
 }
 
 impl Default for ScaffoldChoices {
@@ -422,6 +428,7 @@ impl Default for ScaffoldChoices {
             deny_unused_licenses: true,
             deny_stale_exceptions: true,
             deny_stale_notices: false,
+            wiring_check: true,
         }
     }
 }
@@ -435,6 +442,7 @@ pub(crate) struct ScaffoldFlags {
     pub(crate) deny_unused_licenses: Option<bool>,
     pub(crate) deny_stale_exceptions: Option<bool>,
     pub(crate) deny_stale_notices: Option<bool>,
+    pub(crate) wiring_check: Option<bool>,
 }
 
 /// True when there is nobody to ask: no terminal, or a CI run. Mirrors
@@ -481,6 +489,7 @@ fn resolve_scaffold_choices_non_interactive(flags: &ScaffoldFlags) -> ScaffoldCh
         deny_stale_notices: flags
             .deny_stale_notices
             .unwrap_or(defaults.deny_stale_notices),
+        wiring_check: flags.wiring_check.unwrap_or(defaults.wiring_check),
     }
 }
 
@@ -565,12 +574,18 @@ fn gather_scaffold_choices(
         flags.deny_stale_notices,
         defaults.deny_stale_notices,
     )?;
+    let wiring_check = confirm(
+        "Also add a job that fails when the CI config drifts from jci-audit.toml?",
+        flags.wiring_check,
+        defaults.wiring_check,
+    )?;
 
     Ok(ScaffoldChoices {
         workflow,
         deny_unused_licenses,
         deny_stale_exceptions,
         deny_stale_notices,
+        wiring_check,
     })
 }
 
@@ -632,6 +647,15 @@ pub(crate) fn write_scaffold(jci_audit_toml: &str, choices: &ScaffoldChoices) ->
 
     let mut jobs = ArrayOfTables::new();
     jobs.push(job_spec_to_table(&example));
+    if choices.wiring_check {
+        // No params: `check_ci_wiring` has nothing to configure.
+        let wiring = JobSpec {
+            workflow: Some(choices.workflow.clone()),
+            orb_job: Some("jci-audit/check_ci_wiring".to_string()),
+            ..JobSpec::default()
+        };
+        jobs.push(job_spec_to_table(&wiring));
+    }
     ci["jobs"] = Item::ArrayOfTables(jobs);
 
     Ok(doc.to_string())
@@ -2823,7 +2847,7 @@ orb_job = "jci-audit/publish_record"
         let out = write_scaffold("", &ScaffoldChoices::default()).unwrap();
         let got = read_ci_file(&out).unwrap();
         assert_eq!(got.file.as_deref(), Some(".circleci/config.yml"));
-        assert_eq!(got.jobs.len(), 1);
+        assert_eq!(got.jobs.len(), 2);
         assert_eq!(got.jobs[0].workflow.as_deref(), Some("validation"));
         assert_eq!(got.jobs[0].orb_job.as_deref(), Some("jci-audit/check"));
         // Left unset: jci-audit/* falls back to the running binary's own
@@ -2838,6 +2862,14 @@ orb_job = "jci-audit/publish_record"
                 ("deny_stale_exceptions".to_string(), "true".to_string()),
             ]
         );
+        // The drift check joins the same workflow, with nothing to configure
+        // (jerus-org/jci-audit#347).
+        assert_eq!(got.jobs[1].workflow.as_deref(), Some("validation"));
+        assert_eq!(
+            got.jobs[1].orb_job.as_deref(),
+            Some("jci-audit/check_ci_wiring")
+        );
+        assert_eq!(got.jobs[1].params, Vec::<(String, String)>::new());
     }
 
     #[test]
@@ -2846,7 +2878,7 @@ orb_job = "jci-audit/publish_record"
         let out = write_scaffold(existing, &ScaffoldChoices::default()).unwrap();
         assert!(out.contains("[other]"));
         assert!(out.contains("kept = true"));
-        assert_eq!(read_ci_file(&out).unwrap().jobs.len(), 1);
+        assert_eq!(read_ci_file(&out).unwrap().jobs.len(), 2);
     }
 
     #[test]
@@ -2866,15 +2898,33 @@ orb_job = "jci-audit/publish_record"
             deny_unused_licenses: false,
             deny_stale_exceptions: false,
             deny_stale_notices: true,
+            wiring_check: false,
         };
         let out = write_scaffold("", &choices).unwrap();
         let got = read_ci_file(&out).unwrap();
+        assert_eq!(got.jobs.len(), 1, "wiring_check = false: check job only");
         assert_eq!(got.jobs[0].workflow.as_deref(), Some("build"));
         // Only true flags become params — a false flag matches check's own
         // default (unset), so it isn't worth cluttering the scaffold with.
         assert_eq!(
             got.jobs[0].params,
             vec![("deny_stale_notices".to_string(), "true".to_string())]
+        );
+    }
+
+    #[test]
+    fn write_scaffold_puts_the_wiring_check_in_the_chosen_workflow() {
+        let choices = ScaffoldChoices {
+            workflow: "build".to_string(),
+            wiring_check: true,
+            ..ScaffoldChoices::default()
+        };
+        let got = read_ci_file(&write_scaffold("", &choices).unwrap()).unwrap();
+        assert_eq!(got.jobs.len(), 2);
+        assert_eq!(got.jobs[1].workflow.as_deref(), Some("build"));
+        assert_eq!(
+            got.jobs[1].orb_job.as_deref(),
+            Some("jci-audit/check_ci_wiring")
         );
     }
 
@@ -2892,6 +2942,7 @@ orb_job = "jci-audit/publish_record"
     fn resolve_scaffold_choices_non_interactive_uses_hardcoded_defaults_when_no_flags_set() {
         let resolved = resolve_scaffold_choices_non_interactive(&ScaffoldFlags::default());
         assert_eq!(resolved, ScaffoldChoices::default());
+        assert!(resolved.wiring_check, "the drift check is on by default");
     }
 
     #[test]
@@ -2901,6 +2952,7 @@ orb_job = "jci-audit/publish_record"
             deny_unused_licenses: Some(false),
             deny_stale_exceptions: Some(false),
             deny_stale_notices: Some(true),
+            wiring_check: Some(false),
         };
         let resolved = resolve_scaffold_choices_non_interactive(&flags);
         assert_eq!(
@@ -2910,13 +2962,14 @@ orb_job = "jci-audit/publish_record"
                 deny_unused_licenses: false,
                 deny_stale_exceptions: false,
                 deny_stale_notices: true,
+                wiring_check: false,
             }
         );
     }
 
     #[test]
     fn resolve_scaffold_choices_non_interactive_applies_flags_individually() {
-        // A single flag set must not disturb the other three's own defaults.
+        // A single flag set must not disturb the others' own defaults.
         let flags = ScaffoldFlags {
             workflow: Some("build".to_string()),
             ..ScaffoldFlags::default()
@@ -4948,7 +5001,7 @@ orb_version = \"jerus-org/jci-audit@1.0\"
         assert!(outcome.notes.is_empty(), "got: {:?}", outcome.notes);
 
         let scaffolded = read_ci_file(&std::fs::read_to_string(&toml_path).unwrap()).unwrap();
-        assert_eq!(scaffolded.jobs.len(), 1);
+        assert_eq!(scaffolded.jobs.len(), 2);
         assert_eq!(scaffolded.jobs[0].workflow.as_deref(), Some("validation"));
         // Nothing applied yet — the CI file is untouched.
         assert_eq!(std::fs::read_to_string(&config_path).unwrap(), CONFIG_BASE);
@@ -4967,6 +5020,25 @@ orb_version = \"jerus-org/jci-audit@1.0\"
 
         let scaffolded = read_ci_file(&std::fs::read_to_string(&toml_path).unwrap()).unwrap();
         assert_eq!(scaffolded.jobs[0].workflow.as_deref(), Some("build"));
+    }
+
+    #[test]
+    fn init_ci_at_can_leave_out_the_wiring_check() {
+        let dir = tempfile::tempdir().unwrap();
+        let (toml_path, _config_path) = write_workspace(dir.path(), CONFIG_BASE);
+        let flags = ScaffoldFlags {
+            wiring_check: Some(false),
+            ..ScaffoldFlags::default()
+        };
+
+        init_ci_non_interactive(dir.path(), &flags).unwrap();
+
+        let scaffolded = read_ci_file(&std::fs::read_to_string(&toml_path).unwrap()).unwrap();
+        assert_eq!(scaffolded.jobs.len(), 1);
+        assert_eq!(
+            scaffolded.jobs[0].orb_job.as_deref(),
+            Some("jci-audit/check")
+        );
     }
 
     #[test]

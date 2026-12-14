@@ -21,6 +21,8 @@ Scaffold:
           Whether the example `check` job sets `--deny-stale-exceptions`. Unset and non-interactive: on. Unset and interactive: prompted [possible values: true, false]
       --deny-stale-notices <DENY_STALE_NOTICES>
           Whether the example `check` job sets `--deny-stale-notices`. Unset and non-interactive: off. Unset and interactive: prompted [possible values: true, false]
+      --wiring-check <WIRING_CHECK>
+          Whether to also scaffold a `check_ci_wiring` job that fails when the CI config drifts from `jci-audit.toml`. Unset and non-interactive: on. Unset and interactive: prompted [possible values: true, false]
 
 $ jci-audit init-ci --help
 Scaffold the `[[ci.jobs]]` wiring spec that `wire-ci` applies.
@@ -65,6 +67,11 @@ Scaffold:
 
       --deny-stale-notices <DENY_STALE_NOTICES>
           Whether the example `check` job sets `--deny-stale-notices`. Unset and non-interactive: off. Unset and interactive: prompted
+          
+          [possible values: true, false]
+
+      --wiring-check <WIRING_CHECK>
+          Whether to also scaffold a `check_ci_wiring` job that fails when the CI config drifts from `jci-audit.toml`. Unset and non-interactive: on. Unset and interactive: prompted
           
           [possible values: true, false]
 

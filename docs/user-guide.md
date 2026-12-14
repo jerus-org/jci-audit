@@ -239,17 +239,19 @@ Options:
       --deny-unused-licenses <true|false> Whether the example enables --deny-unused-licenses
       --deny-stale-exceptions <true|false> Whether the example enables --deny-stale-exceptions
       --deny-stale-notices <true|false>   Whether the example enables --deny-stale-notices
+      --wiring-check <true|false>         Whether to also scaffold a check_ci_wiring job
 ```
 
-Scaffolds `jci-audit.toml` with one example `jci-audit/check` job for you to review and adapt by
-hand (add more jobs, rename the workflow, change params), then apply with [`wire-ci`](#wire-ci).
+Scaffolds `jci-audit.toml` with an example `jci-audit/check` job, plus a `jci-audit/check_ci_wiring`
+job in the same workflow so drift between the spec and your CI config fails the pipeline, for you to
+review and adapt by hand (add more jobs, rename the workflow, change params), then apply with [`wire-ci`](#wire-ci).
 It mirrors [`init`](#init)'s role for `deny.toml`, and it only reads the CircleCI config, never
 writes it.
 
 With a terminal attached and nothing set, it **prompts** for the workflow (offering any workflow
-names already declared in the target CircleCI config, alongside `validation`) and each check flag,
+names already declared in the target CircleCI config, alongside `validation`) each check flag and whether to include the wiring check,
 defaulting to this repo's own dogfooded example (`validation`, `deny_unused_licenses`/
-`deny_stale_exceptions` on, `deny_stale_notices` off). With no terminal attached (a script, a
+`deny_stale_exceptions` on, `deny_stale_notices` off, wiring check on). With no terminal attached (a script, a
 redirected stderr) it silently uses those same defaults instead of prompting — set the flags
 explicitly if you want something else.
 
