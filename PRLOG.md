@@ -21,6 +21,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 - chore-update msrv for spdx(pr [#335])
 - chore-turn on the verify-signatures hard stop(pr [#336])
 - docs-clarify the unused-licenses wording(pr [#346])
+- chore-drop unused workspace dependencies(pr [#350])
 
 ### Fixed
 
@@ -844,6 +845,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 [#346]: https://github.com/jerus-org/jci-audit/pull/346
 [#348]: https://github.com/jerus-org/jci-audit/pull/348
 [#349]: https://github.com/jerus-org/jci-audit/pull/349
+[#350]: https://github.com/jerus-org/jci-audit/pull/350
 [Unreleased]: https://github.com/jerus-org/jci-audit/compare/v0.1.25...HEAD
 [0.1.25]: https://github.com/jerus-org/jci-audit/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/jerus-org/jci-audit/compare/v0.1.23...v0.1.24
