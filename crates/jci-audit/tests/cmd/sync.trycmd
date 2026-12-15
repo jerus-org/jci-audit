@@ -4,13 +4,13 @@ Derive `.cargo/audit.toml` from the canonical `deny.toml`
 
 Usage: jci-audit sync [OPTIONS]
 
+Runs in: a terminal, and typically in CI via the orb.
+
 Options:
       --check       Fail (non-zero) on drift instead of rewriting the file. For CI
   -v, --verbose...  Increase logging verbosity
   -q, --quiet...    Decrease logging verbosity
   -h, --help        Print help (see more with '--help')
-
-Runs in: a terminal, and typically in CI via the orb.
 
 $ jci-audit sync --help
 Derive `.cargo/audit.toml` from the canonical `deny.toml`.
@@ -18,6 +18,8 @@ Derive `.cargo/audit.toml` from the canonical `deny.toml`.
 Reads `[advisories].ignore`, keeping deny.toml the single source of truth.
 
 Usage: jci-audit sync [OPTIONS]
+
+Runs in: a terminal, and typically in CI via the orb.
 
 Options:
       --check
@@ -31,7 +33,5 @@ Options:
 
   -h, --help
           Print help (see a summary with '-h')
-
-Runs in: a terminal, and typically in CI via the orb.
 
 ```

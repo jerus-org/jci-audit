@@ -4,6 +4,8 @@ Wire the generated jerus-org/jci-audit orb job(s) into a consumer's `CircleCI` c
 
 Usage: jci-audit wire-ci [OPTIONS]
 
+Runs in: a terminal only; never part of the CI orb.
+
 Options:
   -v, --verbose...  Increase logging verbosity
   -q, --quiet...    Decrease logging verbosity
@@ -11,8 +13,6 @@ Options:
 
 Input:
       --config <CONFIG>  Path to the jci-audit.toml-shaped wiring spec to read
-
-Runs in: a terminal only; never part of the CI orb.
 
 $ jci-audit wire-ci --help
 Wire the generated jerus-org/jci-audit orb job(s) into a consumer's `CircleCI` config.
@@ -22,6 +22,8 @@ Wire the generated jerus-org/jci-audit orb job(s) into a consumer's `CircleCI` c
 For a human to run locally and commit the result — it refuses to run when `$CI` is set, since a CI job would only rewrite its own throwaway checkout and pass regardless of drift (there is no `--check`; see `check-ci-wiring` for the CI-facing counterpart).
 
 Usage: jci-audit wire-ci [OPTIONS]
+
+Runs in: a terminal only; never part of the CI orb.
 
 Options:
   -v, --verbose...
@@ -38,7 +40,5 @@ Input:
           Path to the jci-audit.toml-shaped wiring spec to read.
           
           Defaults to `jci-audit.toml` relative to the nearest deny.toml above the current directory. An explicit value is used as given — `[ci].file` (the `CircleCI` config to patch) then resolves relative to ITS OWN parent directory, not the workspace root.
-
-Runs in: a terminal only; never part of the CI orb.
 
 ```

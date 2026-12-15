@@ -4,18 +4,25 @@ Rust security and license gate: runs cargo-audit (live advisories), cargo-deny (
 
 Usage: jci-audit [OPTIONS] <COMMAND>
 
-Commands:
-  check            PR/dev gate: cargo-deny policy, a live cargo-audit scan, and license policy
-  release-prep     Release gate: reproducible, pinned-advisory-db validation
-  sync             Derive `.cargo/audit.toml` from the canonical `deny.toml`
-  prune            Stale-ignore detector for advisory ignores that no longer fire
-  verify           Re-verify a past release against its recorded advisory snapshot
-  init             Scaffold a standard `deny.toml` and its derived `.cargo/audit.toml`
-  publish-record   Self-contained: sign and upload the release record
-  wire-ci          Wire the generated jerus-org/jci-audit orb job(s) into a consumer's `CircleCI` config
-  init-ci          Scaffold the `[[ci.jobs]]` wiring spec that `wire-ci` applies
-  check-ci-wiring  Check that the `CircleCI` config matches `jci-audit.toml`'s `[ci]` wiring spec, without writing
-  help             Print this message or the help of the given subcommand(s)
+Typical workflow:
+
+  1. Set up a project (once, in a terminal)
+       init             create deny.toml, the one source of policy
+       init-ci          scaffold the CI wiring spec (jci-audit.toml)
+       wire-ci          write that spec into your CircleCI config
+
+  2. Keep CI green (run in this order; re-run locally to troubleshoot)
+       check-ci-wiring  confirm the CI config still matches the spec
+       check            the PR gate: policy, live advisories, licenses
+       sync             regenerate the files derived from deny.toml
+       prune            find advisory ignores that no longer fire
+
+  3. Release (the release pipeline runs these)
+       release-prep     the release gate, pinned to one advisory snapshot
+       publish-record   sign and upload the release record [CI only]
+
+  4. Audit a past release
+       verify           re-check a past release against its snapshot
 
 Options:
   -v, --verbose...
@@ -30,14 +37,17 @@ Options:
   -V, --version
           Print version
 
-Commands by phase:
-  Setup        init, init-ci, wire-ci
-  Maintenance  check*, release-prep*, sync*, prune*, check-ci-wiring*
-  Verify       verify
-  Release      publish-record [CI only]
-
-  *         runs in a terminal, and typically in CI as the pipeline gate
-  [CI only] runs only inside a release pipeline, never from a terminal
-  unmarked  terminal only; never part of the CI orb
+Commands:
+  init             Scaffold a standard `deny.toml` and its derived `.cargo/audit.toml`
+  init-ci          Scaffold the `[[ci.jobs]]` wiring spec that `wire-ci` applies
+  wire-ci          Wire the generated jerus-org/jci-audit orb job(s) into a consumer's `CircleCI` config
+  check-ci-wiring  Check that the `CircleCI` config matches `jci-audit.toml`'s `[ci]` wiring spec, without writing
+  check            PR/dev gate: cargo-deny policy, a live cargo-audit scan, and license policy
+  sync             Derive `.cargo/audit.toml` from the canonical `deny.toml`
+  prune            Stale-ignore detector for advisory ignores that no longer fire
+  release-prep     Release gate: reproducible, pinned-advisory-db validation
+  publish-record   Self-contained: sign and upload the release record
+  verify           Re-verify a past release against its recorded advisory snapshot
+  help             Print this message or the help of the given subcommand(s)
 
 ```

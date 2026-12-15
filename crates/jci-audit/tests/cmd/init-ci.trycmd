@@ -4,6 +4,8 @@ Scaffold the `[[ci.jobs]]` wiring spec that `wire-ci` applies
 
 Usage: jci-audit init-ci [OPTIONS]
 
+Runs in: a terminal only; never part of the CI orb.
+
 Options:
   -v, --verbose...  Increase logging verbosity
   -q, --quiet...    Decrease logging verbosity
@@ -24,8 +26,6 @@ Scaffold:
       --wiring-check <WIRING_CHECK>
           Whether to also scaffold a `check_ci_wiring` job that fails when the CI config drifts from `jci-audit.toml`. Unset and non-interactive: on. Unset and interactive: prompted [possible values: true, false]
 
-Runs in: a terminal only; never part of the CI orb.
-
 $ jci-audit init-ci --help
 Scaffold the `[[ci.jobs]]` wiring spec that `wire-ci` applies.
 
@@ -36,6 +36,8 @@ Refuses, writing nothing, when `jci-audit.toml` already has `[[ci.jobs]]` entrie
 For a human to run locally and commit the result — it refuses to run when `$CI` is set.
 
 Usage: jci-audit init-ci [OPTIONS]
+
+Runs in: a terminal only; never part of the CI orb.
 
 Options:
   -v, --verbose...
@@ -76,7 +78,5 @@ Scaffold:
           Whether to also scaffold a `check_ci_wiring` job that fails when the CI config drifts from `jci-audit.toml`. Unset and non-interactive: on. Unset and interactive: prompted
           
           [possible values: true, false]
-
-Runs in: a terminal only; never part of the CI orb.
 
 ```

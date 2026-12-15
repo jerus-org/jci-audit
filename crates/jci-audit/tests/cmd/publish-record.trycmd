@@ -4,6 +4,8 @@ Self-contained: sign and upload the release record
 
 Usage: jci-audit publish-record [OPTIONS] --tag <TAG> --owner <OWNER> --repo <REPO> <VERSION>
 
+Runs in: CI only, as part of a release (it signs with a key generated for that release); not for use from a terminal.
+
 Arguments:
   <VERSION>  The release version whose record to publish (e.g. "1.2.0")
 
@@ -21,14 +23,14 @@ Record:
       --publish             Un-draft the release once the assets are attached
       --record-path <PATH>  Where to find the record to sign and upload
 
-Runs in: CI only, as part of a release (it signs with a key generated for that release); not for use from a terminal.
-
 $ jci-audit publish-record --help
 Self-contained: sign and upload the release record.
 
 For a consumer with no circleci-toolkit-style signing facility of its own. Generates a one-use minisign keypair, signs the local record `release-prep` already wrote, uploads the record/.sig/.pub to the named release, and (with --publish) un-drafts it. The private key never leaves this one process.
 
 Usage: jci-audit publish-record [OPTIONS] --tag <TAG> --owner <OWNER> --repo <REPO> <VERSION>
+
+Runs in: CI only, as part of a release (it signs with a key generated for that release); not for use from a terminal.
 
 Arguments:
   <VERSION>
@@ -62,7 +64,5 @@ Record:
           Where to find the record to sign and upload.
           
           Defaults to `.security/release-<VERSION>.json` relative to the nearest deny.toml above the current directory — the same discovery `verify` uses. Override when release-prep and this command run in different jobs and the record arrives via an attached workspace instead, e.g. `${WORKSPACE_ROOT}/.security/release-<VERSION>.json`.
-
-Runs in: CI only, as part of a release (it signs with a key generated for that release); not for use from a terminal.
 
 ```

@@ -4,6 +4,8 @@ Release gate: reproducible, pinned-advisory-db validation
 
 Usage: jci-audit release-prep [OPTIONS] <VERSION>
 
+Runs in: a terminal, and typically in CI via the orb.
+
 Arguments:
   <VERSION>  The release version being validated (e.g. "1.2.0")
 
@@ -21,14 +23,14 @@ Input:
 Output:
       --deny-warnings  Fail if the tools report any warning
 
-Runs in: a terminal, and typically in CI via the orb.
-
 $ jci-audit release-prep --help
 Release gate: reproducible, pinned-advisory-db validation.
 
 Locks `cargo-deny` to the pinned commit and runs it offline; `cargo-audit` runs live as a non-blocking currency check. Writes the record locally to `.security/release-<VERSION>.json`; `publish-record` signs it and attaches it to the release.
 
 Usage: jci-audit release-prep [OPTIONS] <VERSION>
+
+Runs in: a terminal, and typically in CI via the orb.
 
 Arguments:
   <VERSION>
@@ -59,7 +61,5 @@ Input:
 Output:
       --deny-warnings
           Fail if the tools report any warning
-
-Runs in: a terminal, and typically in CI via the orb.
 
 ```

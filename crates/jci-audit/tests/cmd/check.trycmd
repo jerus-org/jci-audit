@@ -4,6 +4,8 @@ PR/dev gate: cargo-deny policy, a live cargo-audit scan, and license policy
 
 Usage: jci-audit check [OPTIONS]
 
+Runs in: a terminal, and typically in CI via the orb.
+
 Options:
   -v, --verbose...  Increase logging verbosity
   -q, --quiet...    Decrease logging verbosity
@@ -18,14 +20,14 @@ Output:
       --deny-stale-notices     Fail if the license set changed since the committed notices
       --deny-warnings          Fail if the tools report any warning
 
-Runs in: a terminal, and typically in CI via the orb.
-
 $ jci-audit check --help
 PR/dev gate: cargo-deny policy, a live cargo-audit scan, and license policy.
 
 cargo-deny, cargo-audit, the about.toml/deny.toml drift check, and the cargo-about resolution check always run; the third-party notices staleness check runs when --deny-stale-notices is set. Aggregates exit codes and surfaces stderr.
 
 Usage: jci-audit check [OPTIONS]
+
+Runs in: a terminal, and typically in CI via the orb.
 
 Options:
   -v, --verbose...
@@ -61,7 +63,5 @@ Output:
 
       --deny-warnings
           Fail if the tools report any warning
-
-Runs in: a terminal, and typically in CI via the orb.
 
 ```
