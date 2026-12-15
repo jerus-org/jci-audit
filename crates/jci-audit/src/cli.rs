@@ -139,10 +139,11 @@ enum Commands {
         #[command(flatten)]
         output: ToolOutput,
     },
-    /// Derive `.cargo/audit.toml` from the canonical `deny.toml`.
+    /// Derive `.cargo/audit.toml` and each crate's `about.toml` from `deny.toml`.
     ///
-    /// Reads `[advisories].ignore`, keeping deny.toml the single source of
-    /// truth.
+    /// Reads `[advisories].ignore` into `.cargo/audit.toml` and `[licenses]`
+    /// into every crate's `about.toml` accepted list, keeping deny.toml the
+    /// single source of truth.
     Sync {
         /// Fail (non-zero) on drift instead of rewriting the file. For CI.
         #[arg(long)]

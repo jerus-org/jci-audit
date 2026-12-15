@@ -94,7 +94,7 @@ pub(crate) const PLACEMENTS: &[Placement] = &[
         "sync",
         Phase::Pipeline,
         Runs::TerminalAndCi,
-        "regenerate the files derived from deny.toml",
+        "regenerate audit.toml and about.toml from deny.toml",
     ),
     place(
         "prune",

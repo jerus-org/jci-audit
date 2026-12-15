@@ -14,7 +14,7 @@ Typical workflow:
   2. Keep CI green (run in this order; re-run locally to troubleshoot)
        check-ci-wiring  confirm the CI config still matches the spec
        check            the PR gate: policy, live advisories, licenses
-       sync             regenerate the files derived from deny.toml
+       sync             regenerate audit.toml and about.toml from deny.toml
        prune            find advisory ignores that no longer fire
 
   3. Release (the release pipeline runs these)
@@ -36,7 +36,7 @@ Commands:
   wire-ci          Wire the generated jerus-org/jci-audit orb job(s) into a consumer's `CircleCI` config
   check-ci-wiring  Check that the `CircleCI` config matches `jci-audit.toml`'s `[ci]` wiring spec, without writing
   check            PR/dev gate: cargo-deny policy, a live cargo-audit scan, and license policy
-  sync             Derive `.cargo/audit.toml` from the canonical `deny.toml`
+  sync             Derive `.cargo/audit.toml` and each crate's `about.toml` from `deny.toml`
   prune            Stale-ignore detector for advisory ignores that no longer fire
   release-prep     Release gate: reproducible, pinned-advisory-db validation
   publish-record   Self-contained: sign and upload the release record
