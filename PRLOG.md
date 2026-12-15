@@ -10,6 +10,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 
 - add init-ci and fail fast in wire-ci(pr [#348])
 - scaffold the wiring check in init-ci(pr [#349])
+- group the help by phase and where it runs(pr [#353])
 
 ### Changed
 
@@ -846,6 +847,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 [#348]: https://github.com/jerus-org/jci-audit/pull/348
 [#349]: https://github.com/jerus-org/jci-audit/pull/349
 [#350]: https://github.com/jerus-org/jci-audit/pull/350
+[#353]: https://github.com/jerus-org/jci-audit/pull/353
 [Unreleased]: https://github.com/jerus-org/jci-audit/compare/v0.1.25...HEAD
 [0.1.25]: https://github.com/jerus-org/jci-audit/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/jerus-org/jci-audit/compare/v0.1.23...v0.1.24
