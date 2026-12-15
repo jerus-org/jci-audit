@@ -13,7 +13,7 @@ parameters:
     - vvvv
   config:
     type: string
-    description: Path to the jci-audit.toml-shaped wiring spec to read. Same resolution rules as `wire-ci --config`
+    description: 'Path to the jci-audit.toml-shaped wiring spec to read. Same resolution rules as `wire-ci --config` Runs in: a terminal, and typically in CI via the orb.'
     default: ''
 steps:
 - run:
