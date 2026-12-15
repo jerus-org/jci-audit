@@ -69,6 +69,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 - deps: update rust crate serde_json to 1.0.157(pr [#341])
 - deps: update rust crate tokio to 1.54.2(pr [#342])
 - ci: align min_rust_version default to 1.95(pr [#344])
+- deps: lock file maintenance(pr [#352])
 
 ## [0.1.25] - 2026-10-04
 
@@ -848,6 +849,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 [#349]: https://github.com/jerus-org/jci-audit/pull/349
 [#350]: https://github.com/jerus-org/jci-audit/pull/350
 [#353]: https://github.com/jerus-org/jci-audit/pull/353
+[#352]: https://github.com/jerus-org/jci-audit/pull/352
 [Unreleased]: https://github.com/jerus-org/jci-audit/compare/v0.1.25...HEAD
 [0.1.25]: https://github.com/jerus-org/jci-audit/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/jerus-org/jci-audit/compare/v0.1.23...v0.1.24
