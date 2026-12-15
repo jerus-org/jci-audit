@@ -12,6 +12,8 @@ Options:
 Input:
       --config <CONFIG>  Path to the jci-audit.toml-shaped wiring spec to read
 
+Runs in: a terminal only; never part of the CI orb.
+
 $ jci-audit wire-ci --help
 Wire the generated jerus-org/jci-audit orb job(s) into a consumer's `CircleCI` config.
 
@@ -36,5 +38,7 @@ Input:
           Path to the jci-audit.toml-shaped wiring spec to read.
           
           Defaults to `jci-audit.toml` relative to the nearest deny.toml above the current directory. An explicit value is used as given — `[ci].file` (the `CircleCI` config to patch) then resolves relative to ITS OWN parent directory, not the workspace root.
+
+Runs in: a terminal only; never part of the CI orb.
 
 ```

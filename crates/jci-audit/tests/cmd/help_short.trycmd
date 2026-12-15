@@ -23,4 +23,14 @@ Options:
   -h, --help        Print help (see more with '--help')
   -V, --version     Print version
 
+Commands by phase:
+  Setup        init, init-ci, wire-ci
+  Maintenance  check*, release-prep*, sync*, prune*, check-ci-wiring*
+  Verify       verify
+  Release      publish-record [CI only]
+
+  *         runs in a terminal, and typically in CI as the pipeline gate
+  [CI only] runs only inside a release pipeline, never from a terminal
+  unmarked  terminal only; never part of the CI orb
+
 ```

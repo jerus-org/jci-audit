@@ -18,6 +18,8 @@ Output:
       --deny-stale-notices     Fail if the license set changed since the committed notices
       --deny-warnings          Fail if the tools report any warning
 
+Runs in: a terminal, and typically in CI via the orb.
+
 $ jci-audit check --help
 PR/dev gate: cargo-deny policy, a live cargo-audit scan, and license policy.
 
@@ -59,5 +61,7 @@ Output:
 
       --deny-warnings
           Fail if the tools report any warning
+
+Runs in: a terminal, and typically in CI via the orb.
 
 ```

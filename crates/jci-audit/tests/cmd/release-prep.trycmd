@@ -21,6 +21,8 @@ Input:
 Output:
       --deny-warnings  Fail if the tools report any warning
 
+Runs in: a terminal, and typically in CI via the orb.
+
 $ jci-audit release-prep --help
 Release gate: reproducible, pinned-advisory-db validation.
 
@@ -57,5 +59,7 @@ Input:
 Output:
       --deny-warnings
           Fail if the tools report any warning
+
+Runs in: a terminal, and typically in CI via the orb.
 
 ```

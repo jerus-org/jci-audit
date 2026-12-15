@@ -14,6 +14,22 @@ All commands print `0` on success and `1` (with an error message) on failure —
 `anyhow`-backed exit convention. `-v`/`-q` (repeatable) raise or lower log verbosity; they're
 available on every subcommand.
 
+## Commands by phase
+
+`jci-audit --help` groups the subcommands by the phase they serve, and each subcommand's own
+`--help` ends with a **Runs in:** line.
+
+| Phase | Commands | Runs in |
+|-------|----------|---------|
+| **Setup** | [`init`](#init), [`init-ci`](#init-ci), [`wire-ci`](#wire-ci) | a terminal only; never part of the CI orb |
+| **Maintenance** | [`check`](#check), [`release-prep`](#release-prep), [`sync`](#sync), [`prune`](#prune), [`check-ci-wiring`](#check-ci-wiring) | a terminal, and typically in CI as the pipeline gate (marked `*` in `--help`) |
+| **Verify** | [`verify`](#verify) | a terminal only |
+| **Release** | [`publish-record`](#publish-record) | CI only, as part of a release; not for use from a terminal |
+
+Maintenance commands are the ones to run locally to reproduce a CI failure, and to fix it
+(`sync`, `prune`). `publish-record` signs with a key generated for that release, so it belongs in
+the release pipeline.
+
 ## `check`
 
 ```

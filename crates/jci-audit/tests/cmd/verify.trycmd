@@ -26,6 +26,8 @@ Input:
 Output:
       --deny-warnings  Fail if the tools report any warning
 
+Runs in: a terminal only; never part of the CI orb.
+
 $ jci-audit verify --help
 Re-verify a past release against its recorded advisory snapshot.
 
@@ -78,5 +80,7 @@ Input:
 Output:
       --deny-warnings
           Fail if the tools report any warning
+
+Runs in: a terminal only; never part of the CI orb.
 
 ```

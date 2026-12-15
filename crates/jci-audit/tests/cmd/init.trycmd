@@ -10,6 +10,8 @@ Options:
   -q, --quiet...    Decrease logging verbosity
   -h, --help        Print help (see more with '--help')
 
+Runs in: a terminal only; never part of the CI orb.
+
 $ jci-audit init --help
 Scaffold a standard `deny.toml` and its derived `.cargo/audit.toml`.
 
@@ -29,5 +31,7 @@ Options:
 
   -h, --help
           Print help (see a summary with '-h')
+
+Runs in: a terminal only; never part of the CI orb.
 
 ```

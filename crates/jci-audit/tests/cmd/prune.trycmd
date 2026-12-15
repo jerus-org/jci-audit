@@ -10,6 +10,8 @@ Options:
   -q, --quiet...    Decrease logging verbosity
   -h, --help        Print help (see more with '--help')
 
+Runs in: a terminal, and typically in CI via the orb.
+
 $ jci-audit prune --help
 Stale-ignore detector for advisory ignores that no longer fire.
 
@@ -29,5 +31,7 @@ Options:
 
   -h, --help
           Print help (see a summary with '-h')
+
+Runs in: a terminal, and typically in CI via the orb.
 
 ```
