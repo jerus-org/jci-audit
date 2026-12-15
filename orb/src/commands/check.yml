@@ -29,7 +29,7 @@ parameters:
     default: false
   deny_warnings:
     type: boolean
-    description: 'Fail if the tools report any warning Runs in: a terminal, and typically in CI via the orb.'
+    description: Fail if the tools report any warning
     default: false
 steps:
 - when:

@@ -29,7 +29,7 @@ parameters:
     default: false
   record_path:
     type: string
-    description: 'Where to find the record to sign and upload. Defaults to `.security/release-<VERSION>.json` relative to the nearest deny.toml above the current directory — the same discovery `verify` uses. Override when release-prep and this command run in different jobs and the record arrives via an attached workspace instead, e.g. `${WORKSPACE_ROOT}/.security/release-<VERSION>.json`. Runs in: CI only, as part of a release (it signs with a key generated for that release); not for use from a terminal.'
+    description: Where to find the record to sign and upload. Defaults to `.security/release-<VERSION>.json` relative to the nearest deny.toml above the current directory — the same discovery `verify` uses. Override when release-prep and this command run in different jobs and the record arrives via an attached workspace instead, e.g. `${WORKSPACE_ROOT}/.security/release-<VERSION>.json`.
     default: ''
 steps:
 - when:
