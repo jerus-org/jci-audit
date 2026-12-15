@@ -4,6 +4,8 @@ Stale-ignore detector for advisory ignores that no longer fire
 
 Usage: jci-audit prune [OPTIONS]
 
+Runs in: a terminal, and typically in CI via the orb.
+
 Options:
       --check       Fail (non-zero) when a stale ignore is found. For CI
   -v, --verbose...  Increase logging verbosity
@@ -16,6 +18,8 @@ Stale-ignore detector for advisory ignores that no longer fire.
 Runs audit/deny against the naked advisory-db (no local ignores applied) to find configured ignores that no longer fire.
 
 Usage: jci-audit prune [OPTIONS]
+
+Runs in: a terminal, and typically in CI via the orb.
 
 Options:
       --check

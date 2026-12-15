@@ -30,6 +30,7 @@
 
 mod check;
 mod cli;
+mod command_map;
 mod diagnostics;
 mod exceptions;
 mod fs_atomic;
@@ -46,7 +47,6 @@ mod verify;
 mod wire_ci;
 
 use anyhow::Result;
-use clap::Parser;
 use cli::Cli;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
@@ -70,7 +70,7 @@ fn resolve_log_filter(rust_log: Option<&str>, derived: &str) -> String {
 fn main() -> Result<()> {
     // Parse first: -v/-q set the level, so the subscriber cannot be built until
     // the arguments are known. RUST_LOG still wins where it is set.
-    let cli = Cli::parse();
+    let cli = Cli::parse_grouped();
 
     let derived = format!("jci_audit={}", cli.logging.tracing_level_filter());
     let filter = resolve_log_filter(std::env::var("RUST_LOG").ok().as_deref(), &derived);

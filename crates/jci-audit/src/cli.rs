@@ -2,7 +2,7 @@
 //! that wires each subcommand to its module.
 
 use anyhow::{Context, Result, bail};
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 
 use crate::preflight::{self, Tool};
 use crate::{
@@ -27,6 +27,15 @@ pub(crate) struct Cli {
 
     #[command(subcommand)]
     command: Commands,
+}
+
+impl Cli {
+    /// Parse the process arguments with the grouped help of
+    /// [`crate::command_map`] attached (jerus-org/jci-audit#351).
+    pub(crate) fn parse_grouped() -> Self {
+        let matches = crate::command_map::apply(Self::command()).get_matches();
+        Self::from_arg_matches(&matches).unwrap_or_else(|e| e.exit())
+    }
 }
 
 /// Flags shared by the subcommands that run cargo-deny / cargo-audit.
@@ -130,10 +139,11 @@ enum Commands {
         #[command(flatten)]
         output: ToolOutput,
     },
-    /// Derive `.cargo/audit.toml` from the canonical `deny.toml`.
+    /// Derive `.cargo/audit.toml` and each crate's `about.toml` from `deny.toml`.
     ///
-    /// Reads `[advisories].ignore`, keeping deny.toml the single source of
-    /// truth.
+    /// Reads `[advisories].ignore` into `.cargo/audit.toml` and `[licenses]`
+    /// into every crate's `about.toml` accepted list, keeping deny.toml the
+    /// single source of truth.
     Sync {
         /// Fail (non-zero) on drift instead of rewriting the file. For CI.
         #[arg(long)]

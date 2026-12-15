@@ -4,6 +4,8 @@ Wire the generated jerus-org/jci-audit orb job(s) into a consumer's `CircleCI` c
 
 Usage: jci-audit wire-ci [OPTIONS]
 
+Runs in: a terminal only; never part of the CI orb.
+
 Options:
   -v, --verbose...  Increase logging verbosity
   -q, --quiet...    Decrease logging verbosity
@@ -20,6 +22,8 @@ Wire the generated jerus-org/jci-audit orb job(s) into a consumer's `CircleCI` c
 For a human to run locally and commit the result — it refuses to run when `$CI` is set, since a CI job would only rewrite its own throwaway checkout and pass regardless of drift (there is no `--check`; see `check-ci-wiring` for the CI-facing counterpart).
 
 Usage: jci-audit wire-ci [OPTIONS]
+
+Runs in: a terminal only; never part of the CI orb.
 
 Options:
   -v, --verbose...

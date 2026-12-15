@@ -7,4 +7,4 @@ usage:
   workflows:
     use-my-orb:
       jobs:
-        - jci-audit/check
+        - jci-audit/init

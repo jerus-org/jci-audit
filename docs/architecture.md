@@ -55,6 +55,7 @@ flowchart LR
 |--------|----------------|
 | `main.rs` | Crate doc, module declarations, tracing setup. |
 | `cli.rs` | `Cli` + `Commands` argument parsing and dispatch to each subcommand's `*_with` entry point. |
+| `command_map.rs` | The user's workflow through the tool: each subcommand's step (Set up / Keep CI green / Release / Audit), where it runs (terminal, terminal and CI, CI only) and a one-line blurb. The single source for the guided "Typical workflow" that leads `--help`, the order of the `Commands:` index, and each subcommand's "Runs in:" line. Tests keep it in step with the real subcommand list and with `gen-circleci-orb.toml`'s `interactive` exclusions. |
 | `check.rs` | PR/dev gate: runs `cargo-deny` (policy), `cargo-audit` (live advisories), the `about.toml`/`deny.toml` drift check, and the `cargo-about` license-policy resolution check — all always-on — plus an opt-in fifth check (`--deny-stale-notices`) comparing the rendered `THIRD-PARTY-LICENSES.md` license set against the committed one: fails only if the set grew (a license substituted or added), warns on any other drift. Aggregates all results, never short-circuits on the first failure. Defines the `CommandRunner` trait used to mock subprocess calls in tests. |
 | `sync.rs` | Derives `.cargo/audit.toml` and every crate's `about.toml` from `deny.toml`'s canonical advisory-ignore and license policy. Writing is a `toml_edit` **merge**, not a rewrite — hand-authored comments and `.clarify` attribution blocks pass through untouched. `--check` reports drift without writing. |
 | `license_scope.rs` | Computes each crate's *own* license-acceptance list by walking `cargo metadata`'s reachable dependency graph (excluding dev-only edges) and evaluating each package's SPDX expression against `deny.toml`'s allow-list — a crate-scoped subset, not the whole workspace policy copied verbatim. |
@@ -73,18 +74,18 @@ flowchart LR
 
 ## Subcommands
 
-| Subcommand | Context | Purpose |
-|------------|---------|---------|
-| `check` | PR / dev gate | cargo-deny + cargo-audit, the about.toml drift check, and the cargo-about resolution check, all blocking, live data; the notices check when `--deny-stale-notices` is set. |
-| `release-prep X` | Release gate | Reproducible offline validation against a pinned advisory-db commit; writes the record locally. |
-| `sync [--check]` | PR + dev | Regenerate (or check drift of) `.cargo/audit.toml` and every `about.toml` from `deny.toml`. |
-| `prune [--check]` | PR + scheduled | Detect advisory ignores that no longer fire. |
-| `verify` | Audit / retrospective | Re-check a past release's record against a real checkout, or — with no checkout — fetch and signature-check the published release's record instead. |
-| `init` | Scaffold | Write the standard `deny.toml` template, or add its missing keys to an existing one. |
-| `init-ci` | Scaffold / dev | Scaffold `jci-audit.toml`'s `[[ci.jobs]]` wiring spec (an example to review and adapt); refuses if one already exists. |
-| `wire-ci` | Scaffold / dev | Wire the published orb job(s) the spec declares into a consumer's `.circleci/config.yml`; errs, pointing at `init-ci`, if there is no spec yet. |
-| `check-ci-wiring` | PR + dev | Detect drift between `wire-ci`'s managed CI region and what it would generate now; check-only, takes no flags. |
-| `publish-record` | Release gate | Upload a release's record and signature as GitHub release assets, for `verify`'s remote path to fetch. |
+| Subcommand | Step / runs in | Purpose |
+|------------|-----------------|---------|
+| `check` | Keep CI green; terminal + CI | cargo-deny + cargo-audit, the about.toml drift check, and the cargo-about resolution check, all blocking, live data; the notices check when `--deny-stale-notices` is set. |
+| `release-prep X` | Release; terminal + CI | Reproducible offline validation against a pinned advisory-db commit; writes the record locally. |
+| `sync [--check]` | Keep CI green; terminal + CI | Regenerate (or check drift of) `.cargo/audit.toml` and every `about.toml` from `deny.toml`. |
+| `prune [--check]` | Keep CI green; terminal + CI | Detect advisory ignores that no longer fire. |
+| `verify` | Audit; terminal only | Re-check a past release's record against a real checkout, or — with no checkout — fetch and signature-check the published release's record instead. |
+| `init` | Set up; terminal only | Write the standard `deny.toml` template, or add its missing keys to an existing one. |
+| `init-ci` | Set up; terminal only | Scaffold `jci-audit.toml`'s `[[ci.jobs]]` wiring spec (an example to review and adapt); refuses if one already exists. |
+| `wire-ci` | Set up; terminal only | Wire the published orb job(s) the spec declares into a consumer's `.circleci/config.yml`; errs, pointing at `init-ci`, if there is no spec yet. |
+| `check-ci-wiring` | Keep CI green; terminal + CI | Detect drift between `wire-ci`'s managed CI region and what it would generate now; check-only, takes no flags. |
+| `publish-record` | Release; CI only | Upload a release's record and signature as GitHub release assets, for `verify`'s remote path to fetch. |
 
 ## External interactions
 

@@ -14,6 +14,23 @@ All commands print `0` on success and `1` (with an error message) on failure —
 `anyhow`-backed exit convention. `-v`/`-q` (repeatable) raise or lower log verbosity; they're
 available on every subcommand.
 
+## Typical workflow
+
+`jci-audit --help` leads with this guide, in the order you meet the commands. Each subcommand's
+own `--help` says **Runs in:** where it runs.
+
+1. **Set up a project (once, in a terminal)** — [`init`](#init), [`init-ci`](#init-ci),
+   [`wire-ci`](#wire-ci). Never part of the CI orb.
+2. **Keep CI green** — what the pipeline runs, in order: [`check-ci-wiring`](#check-ci-wiring),
+   [`check`](#check), [`sync`](#sync), [`prune`](#prune). Run the same command locally to
+   reproduce a CI failure; `sync`, `prune` and `wire-ci` are how you fix one.
+3. **Release** — [`release-prep`](#release-prep), then [`publish-record`](#publish-record). The
+   release pipeline runs these; `release-prep` is also safe to run locally as a dry run.
+   `publish-record` is CI only: it signs with a key generated for that release.
+4. **Audit a past release** — [`verify`](#verify), in a terminal.
+
+The generated `Commands:` list further down `--help` follows the same order.
+
 ## `check`
 
 ```

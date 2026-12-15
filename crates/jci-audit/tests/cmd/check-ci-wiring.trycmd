@@ -4,6 +4,8 @@ Check that the `CircleCI` config matches `jci-audit.toml`'s `[ci]` wiring spec, 
 
 Usage: jci-audit check-ci-wiring [OPTIONS]
 
+Runs in: a terminal, and typically in CI via the orb.
+
 Options:
   -v, --verbose...  Increase logging verbosity
   -q, --quiet...    Decrease logging verbosity
@@ -18,6 +20,8 @@ Check that the `CircleCI` config matches `jci-audit.toml`'s `[ci]` wiring spec, 
 The CI-facing counterpart to `wire-ci`: fails (non-zero) on drift, or if `[[ci.jobs]]` isn't configured yet, and never writes either file. This is a separate subcommand rather than a `--check` flag on `wire-ci` because a CI job must never be able to rewrite the `CircleCI` config that is currently running it — holds by construction: `check-ci-wiring`'s CLI surface has no flag that could make it write, so the orb job the generator produces for it can't be wired into a workflow in a way that regresses to write mode.
 
 Usage: jci-audit check-ci-wiring [OPTIONS]
+
+Runs in: a terminal, and typically in CI via the orb.
 
 Options:
   -v, --verbose...

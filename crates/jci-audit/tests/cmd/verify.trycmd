@@ -4,6 +4,8 @@ Re-verify a past release against its recorded advisory snapshot
 
 Usage: jci-audit verify [OPTIONS] <VERSION>
 
+Runs in: a terminal only; never part of the CI orb.
+
 Arguments:
   <VERSION>  The released version to verify (e.g. "1.2.0")
 
@@ -32,6 +34,8 @@ Re-verify a past release against its recorded advisory snapshot.
 Uses the policy (deny.toml) that was in force at the time. Run it from a checkout of the released tag.
 
 Usage: jci-audit verify [OPTIONS] <VERSION>
+
+Runs in: a terminal only; never part of the CI orb.
 
 Arguments:
   <VERSION>

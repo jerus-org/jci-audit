@@ -1,4 +1,4 @@
-description: Derive `.cargo/audit.toml` from the canonical `deny.toml`. Reads `[advisories].ignore`, keeping deny.toml the single source of truth.
+description: Derive `.cargo/audit.toml` and each crate's `about.toml` from `deny.toml`. Reads `[advisories].ignore` into `.cargo/audit.toml` and `[licenses]` into every crate's `about.toml` accepted list, keeping deny.toml the single source of truth.
 parameters:
   check:
     type: boolean
@@ -23,7 +23,7 @@ steps:
         name: Set GCO_CHECK flag
         command: echo 'export GCO_CHECK=true' >> "$BASH_ENV"
 - run:
-    name: Derive `.cargo/audit.toml` from the canonical `deny.toml`.
+    name: Derive `.cargo/audit.toml` and each crate's `about.toml` from `deny.toml`.
     command: <<include(scripts/sync.sh)>>
     environment:
       GCO_LOG_LEVEL: << parameters.log_level >>

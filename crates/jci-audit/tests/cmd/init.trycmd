@@ -4,6 +4,8 @@ Scaffold a standard `deny.toml` and its derived `.cargo/audit.toml`
 
 Usage: jci-audit init [OPTIONS]
 
+Runs in: a terminal only; never part of the CI orb.
+
 Options:
       --force       Replace an existing `deny.toml` with the standard template instead of adding to it
   -v, --verbose...  Increase logging verbosity
@@ -16,6 +18,8 @@ Scaffold a standard `deny.toml` and its derived `.cargo/audit.toml`.
 Given an existing `deny.toml`, adds the standard keys it lacks and reports each one; nothing already in the file is changed or removed. Every added key is a default to edit, and none is required to run jci-audit. `.cargo/audit.toml` is then derived from the result, replacing any existing copy (and reporting that it did); edit `deny.toml`, not `audit.toml`.
 
 Usage: jci-audit init [OPTIONS]
+
+Runs in: a terminal only; never part of the CI orb.
 
 Options:
       --force
