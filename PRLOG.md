@@ -71,6 +71,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 - ci: align min_rust_version default to 1.95(pr [#344])
 - deps: lock file maintenance(pr [#352])
 - deps: lock file maintenance(pr [#358])
+- deps: update dependency gen-circleci-orb to v0.2.8(pr [#355])
 
 ## [0.1.25] - 2026-10-04
 
@@ -852,6 +853,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 [#353]: https://github.com/jerus-org/jci-audit/pull/353
 [#352]: https://github.com/jerus-org/jci-audit/pull/352
 [#358]: https://github.com/jerus-org/jci-audit/pull/358
+[#355]: https://github.com/jerus-org/jci-audit/pull/355
 [Unreleased]: https://github.com/jerus-org/jci-audit/compare/v0.1.25...HEAD
 [0.1.25]: https://github.com/jerus-org/jci-audit/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/jerus-org/jci-audit/compare/v0.1.23...v0.1.24
