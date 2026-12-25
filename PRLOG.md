@@ -74,6 +74,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 - deps: update dependency gen-circleci-orb to v0.2.8(pr [#355])
 - deps: update rust crate toml_edit to 0.25.22(pr [#356])
 - deps: update tracing packages(pr [#357])
+- deps: update rust:1-slim-trixie docker digest to bdf548b(pr [#360])
 
 ## [0.1.25] - 2026-10-04
 
@@ -858,6 +859,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 [#355]: https://github.com/jerus-org/jci-audit/pull/355
 [#356]: https://github.com/jerus-org/jci-audit/pull/356
 [#357]: https://github.com/jerus-org/jci-audit/pull/357
+[#360]: https://github.com/jerus-org/jci-audit/pull/360
 [Unreleased]: https://github.com/jerus-org/jci-audit/compare/v0.1.25...HEAD
 [0.1.25]: https://github.com/jerus-org/jci-audit/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/jerus-org/jci-audit/compare/v0.1.23...v0.1.24
