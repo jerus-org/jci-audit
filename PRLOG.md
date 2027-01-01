@@ -85,6 +85,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 - deps: update rust crate reqwest to 0.13.6(pr [#369])
 - deps: update rust crate serde_json to 1.0.158(pr [#370])
 - deps: update rust crate tokio to 1.55.1(pr [#371])
+- deps: update rust crate uuid to 1.30.1(pr [#372])
 
 ## [0.1.25] - 2026-10-04
 
@@ -880,6 +881,7 @@ tracked in each crate's `CHANGELOG.md` (`<crate>-v<VERSION>` tags).
 [#369]: https://github.com/jerus-org/jci-audit/pull/369
 [#370]: https://github.com/jerus-org/jci-audit/pull/370
 [#371]: https://github.com/jerus-org/jci-audit/pull/371
+[#372]: https://github.com/jerus-org/jci-audit/pull/372
 [Unreleased]: https://github.com/jerus-org/jci-audit/compare/v0.1.25...HEAD
 [0.1.25]: https://github.com/jerus-org/jci-audit/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/jerus-org/jci-audit/compare/v0.1.23...v0.1.24
