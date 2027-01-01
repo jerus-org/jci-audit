@@ -25,12 +25,6 @@ yanked = "warn"
 # Current entries are both "unmaintained" notices with no patched version, so
 # there is nothing to upgrade to; each is time-boxed to its upstream fix.
 ignore = [
-    # RUSTSEC-2026-0543: chrono is unmaintained. Arrives via
-    # pcu-release-assets -> octocrab -> chrono; jci-audit does not use chrono
-    # directly. The migration away from chrono is tracked in
-    # https://github.com/jerus-org/pcu/issues/1153. Remove this entry once pcu
-    # (and octocrab's chain) no longer pulls chrono in.
-    "RUSTSEC-2026-0543",
     # RUSTSEC-2026-0542: humantime is unmaintained. Dev-dependency only, via
     # trycmd -> humantime-serde -> humantime; it is not in the shipped binary.
     # The deprecation follows from chrono's (humantime-serde builds on it), so
@@ -79,6 +73,10 @@ reason = "0.7 via aws-lc-rs (octocrab's JWT/rustls chain); 0.9 via ring — same
 [[bans.skip]]
 crate = "syn"
 reason = "2.0 via the jni proc-macro chain (rustls-platform-verifier's Android support); 3.0 via clap_derive/serde_derive"
+
+[[bans.skip]]
+crate = "tower-http"
+reason = "0.6 via octocrab and reqwest 0.12 for gql_client; 0.7 for reqwest 0.13"
 
 [[bans.skip]]
 crate = "windows-sys"
